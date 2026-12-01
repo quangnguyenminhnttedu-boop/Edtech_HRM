@@ -6,6 +6,7 @@
   <title>Quản lý Nhân Sự EdTech Centre</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
       --bg-main: #F4F7FE;
@@ -18,11 +19,44 @@
       --tech-mint: #1E8E3E;
       --tech-orange: #FA903E;
       --tech-red: #D93025;
+      --tech-purple: #7C3AED;
       --border-color: #E2E8F0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, sans-serif; }
     body { background-color: var(--bg-main); color: var(--text-primary); padding-bottom: 50px; }
     .hidden { display: none !important; }
+
+    /* Toast thông báo không chặn thao tác */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 3500;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+      pointer-events: none;
+    }
+    .toast-item {
+      background: #0F2942;
+      color: #FFFFFF;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(15, 41, 66, 0.28);
+      border-left: 4px solid var(--tech-cyan);
+      animation: toastSlideIn 0.2s ease-out;
+      pointer-events: auto;
+    }
+    .toast-item.success { border-left-color: #34A853; }
+    .toast-item.warning { border-left-color: #FBBC04; }
+    .toast-item.error { border-left-color: #EA4335; }
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
 
     /* Thanh trạng thái đồng bộ Cloud */
     .sync-bar {
@@ -38,7 +72,7 @@
     }
     .sync-indicator { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
     .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #34A853; display: inline-block; }
-    .sync-dot.syncing { background: #FBBC04; animation: pulse 1s infinite; }
+    .sync-dot.syncing { background: #FBBC04; animation: pulse 0.9s infinite; }
     .sync-dot.offline { background: #EA4335; }
     @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
 
@@ -109,11 +143,11 @@
     .user-welcome { font-size: 13px; font-weight: 600; margin-right: 6px; display: flex; align-items: center; gap: 6px; }
 
     .kpi-container {
-      max-width: 1260px;
+      max-width: 1320px;
       margin: 20px auto 15px;
       padding: 0 16px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 16px;
     }
     .kpi-card {
@@ -126,11 +160,14 @@
     .kpi-card.cyan { border-left-color: var(--tech-cyan); }
     .kpi-card.mint { border-left-color: #34A853; }
     .kpi-card.orange { border-left-color: var(--tech-orange); }
+    .kpi-card.purple { border-left-color: var(--tech-purple); }
+    .kpi-card.red { border-left-color: var(--tech-red); }
     .kpi-label { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; }
-    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 6px; color: var(--text-primary); }
+    .kpi-value { font-size: 21px; font-weight: 700; margin-top: 6px; color: var(--text-primary); }
+    .kpi-sub { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
 
     .nav-tabs {
-      max-width: 1260px;
+      max-width: 1320px;
       margin: 0 auto 20px;
       padding: 0 16px;
       display: flex;
@@ -141,13 +178,14 @@
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       color: var(--text-secondary);
-      padding: 10px 16px;
+      padding: 10px 15px;
       border-radius: 8px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: all 0.15s;
     }
+    .tab-btn:hover { border-color: var(--tech-blue); color: var(--tech-blue); }
     .tab-btn.active {
       background: var(--tech-blue);
       color: #FFFFFF;
@@ -155,7 +193,7 @@
       box-shadow: 0 2px 6px rgba(26, 115, 232, 0.25);
     }
 
-    .main-container { max-width: 1260px; margin: 0 auto; padding: 0 16px; }
+    .main-container { max-width: 1320px; margin: 0 auto; padding: 0 16px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
     .card {
@@ -182,7 +220,7 @@
 
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 14px;
       align-items: end;
     }
@@ -201,8 +239,8 @@
       color: #475569;
       cursor: not-allowed;
     }
-    .form-group input:focus, .form-group select:focus { border-color: var(--tech-blue); }
-    
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--tech-blue); }
+
     .ocr-status { font-size: 11px; font-weight: 600; min-height: 16px; color: var(--tech-blue); }
     .ocr-status.scanning { color: var(--tech-orange); }
     .ocr-status.success { color: var(--tech-mint); }
@@ -234,7 +272,8 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: opacity 0.2s, background 0.2s;
+      text-decoration: none;
+      transition: opacity 0.15s, background 0.15s;
     }
     .btn:hover { background: var(--tech-blue-dark); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -246,6 +285,8 @@
     .btn-warning:hover { background: #E07B29; }
     .btn-danger { background: var(--tech-red); }
     .btn-danger:hover { background: #B31412; }
+    .btn-purple { background: var(--tech-purple); }
+    .btn-purple:hover { background: #6D28D9; }
     .btn-outline {
       background: rgba(255,255,255,0.15);
       color: #FFFFFF;
@@ -271,6 +312,7 @@
     td { padding: 12px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
     .thumb-box { display: flex; align-items: center; gap: 10px; }
     .thumb-img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-color); flex-shrink: 0; }
+    .qr-mini-thumb { width: 40px; height: 40px; border-radius: 6px; object-fit: contain; border: 1px solid var(--border-color); background: #FFF; padding: 2px; cursor: pointer; }
     .timestamp-tag {
       display: inline-block;
       background: #E8F0FE;
@@ -287,6 +329,87 @@
     .badge-pending { background: #FEF7E0; color: #B06000; }
     .badge-admin { background: #FCE8E6; color: #C5221F; }
     .badge-staff { background: #E8F0FE; color: #174EA6; }
+    .badge-purple { background: #EDE9FE; color: #5B21B6; }
+
+    /* Biểu đồ doanh thu theo ngày */
+    .chart-wrapper {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 190px;
+      padding: 18px 10px 6px;
+      background: #F8FAFC;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    .chart-bar-col {
+      flex: 1 0 28px;
+      max-width: 44px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 4px;
+    }
+    .chart-bar-val {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--tech-blue-dark);
+      white-space: nowrap;
+    }
+    .chart-bar {
+      width: 100%;
+      min-height: 4px;
+      background: linear-gradient(180deg, var(--tech-blue), var(--tech-cyan));
+      border-radius: 5px 5px 0 0;
+      transition: height 0.25s ease;
+    }
+    .chart-bar-label {
+      font-size: 10px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    /* Giao diện Thanh toán QR */
+    .qr-pay-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 640px) {
+      .qr-pay-grid { grid-template-columns: 1fr; }
+    }
+    .qr-preview-panel {
+      background: #F8FAFC;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+    .qr-dynamic-img {
+      width: 100%;
+      max-width: 260px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: #FFFFFF;
+      padding: 6px;
+      margin: 8px auto;
+      display: block;
+    }
+    .qr-link-box {
+      background: #F1F5F9;
+      border: 1px dashed var(--tech-blue);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 11px;
+      word-break: break-all;
+      color: var(--tech-blue-dark);
+      margin-top: 8px;
+      text-align: left;
+    }
 
     /* Modal Popup */
     .modal-overlay {
@@ -305,15 +428,15 @@
       background: var(--bg-card);
       border-radius: 14px;
       width: 100%;
-      max-width: 600px;
+      max-width: 640px;
       padding: 26px;
       box-shadow: 0 20px 40px rgba(0,0,0,0.25);
       max-height: 92vh;
       overflow-y: auto;
-      animation: modalFadeIn 0.25s ease-out;
+      animation: modalFadeIn 0.2s ease-out;
     }
     @keyframes modalFadeIn {
-      from { opacity: 0; transform: translateY(-12px) scale(0.98); }
+      from { opacity: 0; transform: translateY(-10px) scale(0.98); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .modal-header {
@@ -333,14 +456,11 @@
       margin-top: 20px;
       padding-top: 14px;
       border-top: 1px solid var(--border-color);
+      flex-wrap: wrap;
     }
 
     /* Giao diện riêng cho Thông báo Quy trình đầu trang */
-    .notice-content {
-      font-size: 14px;
-      line-height: 1.65;
-      color: #1E293B;
-    }
+    .notice-content { font-size: 14px; line-height: 1.65; color: #1E293B; }
     .notice-lead {
       background: #E8F0FE;
       border-left: 4px solid var(--tech-blue);
@@ -357,9 +477,7 @@
       padding: 12px 14px;
       margin-bottom: 10px;
     }
-    .notice-step strong {
-      color: var(--tech-blue-dark);
-    }
+    .notice-step strong { color: var(--tech-blue-dark); }
     .notice-contact {
       margin-top: 14px;
       padding: 12px 14px;
@@ -371,9 +489,18 @@
       text-align: center;
       font-size: 14px;
     }
+
+    .split-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 18px;
+    }
   </style>
 </head>
 <body>
+
+  <!-- TOAST THÔNG BÁO TỨC THÌ -->
+  <div id="toast-container" class="toast-container"></div>
 
   <!-- ==================== MODAL THÔNG BÁO TỰ ĐỘNG HIỂN THỊ KHI VÀO TRANG ==================== -->
   <div class="modal-overlay active" id="modal-announcement">
@@ -409,11 +536,11 @@
   <div class="sync-bar">
     <div class="sync-indicator">
       <span class="sync-dot" id="sync-dot"></span>
-      <span id="sync-status-text">Đang kết nối máy chủ Google Drive Cloud...</span>
+      <span id="sync-status-text">Sẵn sàng — Đang đồng bộ nền với Google Drive Cloud...</span>
     </div>
     <div style="display:flex; gap:8px; align-items:center;">
       <button class="btn btn-outline" style="padding:3px 10px; font-size:11px;" onclick="openAnnouncementModal()">🔔 Xem lại Thông báo Quy trình</button>
-      <button class="btn btn-outline" style="padding:3px 10px; font-size:11px;" onclick="pullFromCloud(true)">🔄 Tải dữ liệu mới nhất</button>
+      <button class="btn btn-outline" style="padding:3px 10px; font-size:11px;" onclick="pullFromCloud(true)">🔄 Đồng bộ ngay</button>
     </div>
   </div>
 
@@ -421,7 +548,7 @@
   <div id="auth-screen" class="auth-wrapper">
     <div class="auth-card">
       <div class="auth-logo">
-        <h1>Quản lý Nhân Sự EdTech  Centre</h1>
+        <h1>Quản lý Nhân Sự EdTech Centre</h1>
         <p>Hệ thống Chấm công AI OCR & Đồng bộ Thời gian thực</p>
       </div>
 
@@ -472,8 +599,8 @@
   <div id="app-screen" class="hidden">
     <header class="app-header">
       <div class="brand-title">
-        <span>Quản lý Nhân Sự EdTech  Centre</span>
-        <span class="brand-badge">CLOUD SYNC</span>
+        <span>Quản lý Nhân Sự EdTech Centre</span>
+        <span class="brand-badge">INSTANT SYNC</span>
         <span id="current-role-badge" class="role-badge-admin">ADMIN</span>
       </div>
       <div class="header-actions">
@@ -504,15 +631,21 @@
         <div class="kpi-label" id="kpi-label-4">Tổng Lượt Chấm công</div>
         <div class="kpi-value" id="kpi-total-records">0 Lượt</div>
       </div>
+      <div class="kpi-card purple admin-only">
+        <div class="kpi-label">Doanh thu Tháng đang chọn</div>
+        <div class="kpi-value" id="kpi-month-revenue">0 VNĐ</div>
+      </div>
     </section>
 
-    <!-- Thanh Điều hướng: Nhân viên được quyền truy cập Tab 1 (Chấm công) và Tab 3 (Báo cáo Cuối buổi) -->
+    <!-- Thanh Điều hướng -->
     <nav class="nav-tabs" id="main-nav-tabs">
-      <button class="tab-btn active" onclick="switchTab('tab-attendance', this)">1. Chấm công Ảnh Gallery & Bảng Chấm công</button>
-      <button class="tab-btn admin-only" onclick="switchTab('tab-employees', this)">2. Quản lý Nhân sự, Ngân hàng & Thu nhập</button>
-      <button class="tab-btn" id="nav-btn-gamification" onclick="switchTab('tab-gamification', this)">3. Báo cáo Cuối buổi & Thi đua Thưởng/Phạt</button>
-      <button class="tab-btn admin-only" onclick="switchTab('tab-accounts', this)">4. Quản lý Tài khoản & Cấp quyền Admin</button>
-      <button class="tab-btn admin-only" onclick="switchTab('tab-backup', this)">5. Cấu hình Đồng bộ Cloud & Xuất Sheet</button>
+      <button class="tab-btn active" onclick="switchTab('tab-attendance', this)">1. Chấm công Ảnh Gallery</button>
+      <button class="tab-btn admin-only" onclick="switchTab('tab-employees', this)">2. Nhân sự, QR & Thanh toán Lương</button>
+      <button class="tab-btn" id="nav-btn-gamification" onclick="switchTab('tab-gamification', this)">3. Báo cáo Cuối buổi & Thi đua</button>
+      <button class="tab-btn admin-only" onclick="switchTab('tab-revenue', this)">4. Doanh thu Tháng & Tin tức Ngày</button>
+      <button class="tab-btn admin-only" onclick="switchTab('tab-inventory', this)">5. Đồ Nhập về & Tiêu thụ Đợt gói</button>
+      <button class="tab-btn admin-only" onclick="switchTab('tab-accounts', this)">6. Tài khoản & Phân quyền</button>
+      <button class="tab-btn admin-only" onclick="switchTab('tab-backup', this)">7. Cloud Sync & Xuất Sheet</button>
     </nav>
 
     <main class="main-container">
@@ -521,7 +654,7 @@
         <div class="card admin-only" id="admin-quick-add-emp">
           <div class="card-title">
             <span>Thêm Nhanh Hồ sơ Nhân viên Mới (Quyền Admin)</span>
-            <span style="font-size:12px; color:var(--text-secondary); font-weight:400;">Tự động đồng bộ lên Cloud cho toàn hệ thống</span>
+            <span style="font-size:12px; color:var(--text-secondary); font-weight:400;">Tự động giải mã ảnh QR ngân hàng nếu có</span>
           </div>
           <div class="form-grid">
             <div class="form-group">
@@ -534,11 +667,16 @@
             </div>
             <div class="form-group">
               <label>Ngân hàng thụ hưởng</label>
-              <input type="text" id="new-emp-bank" placeholder="VD: Techcombank">
+              <input type="text" id="new-emp-bank" list="vn-bank-list" placeholder="VD: MB Bank, Techcombank...">
             </div>
             <div class="form-group">
               <label>Số Tài khoản Ngân hàng</label>
               <input type="text" id="new-emp-acc" placeholder="VD: 190388492010">
+            </div>
+            <div class="form-group">
+              <label>Ảnh QR Ngân hàng (Tự điền STK & Bank)</label>
+              <input type="file" id="new-emp-qr-file" accept="image/*" onchange="handleQuickQRUpload(this, 'new-emp-bank', 'new-emp-acc', 'new-emp-qr-status')">
+              <div id="new-emp-qr-status" class="ocr-status">Tùy chọn</div>
             </div>
             <button class="btn" onclick="addEmployee()">+ Lưu Nhân viên</button>
           </div>
@@ -547,7 +685,7 @@
         <div class="card">
           <div class="card-title">
             <span id="att-form-title">Ghi danh & Chấm công bằng Ảnh từ Gallery (AI Tự động Đọc Giờ Chụp)</span>
-            <span style="font-size:12px; color:var(--tech-mint); font-weight:600;">✓ Tự động đồng bộ ngay về máy Admin</span>
+            <span style="font-size:12px; color:var(--tech-mint); font-weight:600;">⚡ Lưu tức thì & đồng bộ nền không độ trễ</span>
           </div>
           <div class="form-grid">
             <div class="form-group">
@@ -614,24 +752,32 @@
         </div>
       </section>
 
-      <!-- TAB 2: QUẢN LÝ NHÂN SỰ (CHỈ ADMIN) -->
+      <!-- TAB 2: QUẢN LÝ NHÂN SỰ & THANH TOÁN LƯƠNG QR (CHỈ ADMIN) -->
       <section id="tab-employees" class="tab-panel admin-only">
         <div class="card">
           <div class="card-title">
-            <span>Danh sách Nhân viên, Tài khoản Ngân hàng & Tổng Thu nhập (Quyền Admin)</span>
-            <button class="btn btn-sm" onclick="openAddEmployeeModal()">+ Thêm Nhân viên Mới</button>
+            <span>Danh sách Nhân viên, QR Ngân hàng & Thanh toán Lương Tự động (Quyền Admin)</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <label style="font-size:12px; color:var(--text-secondary); font-weight:600;">Kỳ lương:</label>
+              <input type="month" id="payroll-month-filter" style="padding:5px 10px; border:1px solid var(--border-color); border-radius:6px; font-size:12px;" onchange="renderAll()">
+              <button class="btn btn-sm" onclick="openAddEmployeeModal()">+ Thêm Nhân viên Mới</button>
+            </div>
+          </div>
+          <div class="live-calc-banner" style="margin-top:0; margin-bottom:16px;">
+            <span>💳 <strong>Thanh toán lương tự động qua QR:</strong> Tải ảnh QR của nhân viên (nút <strong>📷 Tải QR</strong> hoặc trong mục Chỉnh sửa), sau đó bấm <strong>💳 Thanh toán QR</strong> để nhận mã VietQR & đường link mở thẳng App ngân hàng đã điền sẵn số tiền + nội dung <em>"EdTech thanh toán lương tháng X"</em>.</span>
           </div>
           <div class="table-responsive">
             <table>
               <thead>
                 <tr>
                   <th>Mã & Họ tên Nhân viên</th>
-                  <th>Tài khoản Ngân hàng</th>
-                  <th>Lương cố định/h & Giờ tích lũy</th>
+                  <th>Ngân hàng & Mã QR</th>
+                  <th>Lương/h & Giờ kỳ chọn</th>
                   <th>Lương Cơ bản</th>
-                  <th>Thưởng / Phạt Thi đua</th>
-                  <th>Tổng thu nhập (Thực lĩnh)</th>
-                  <th>Thao tác (Chỉnh sửa / Xóa)</th>
+                  <th>Thưởng / Phạt</th>
+                  <th>Thực lĩnh Kỳ chọn</th>
+                  <th>Trạng thái Trả lương</th>
+                  <th>Thao tác (QR / Sửa / Xóa)</th>
                 </tr>
               </thead>
               <tbody id="employee-table-body"></tbody>
@@ -704,7 +850,243 @@
         </div>
       </section>
 
-      <!-- TAB 4: QUẢN LÝ TÀI KHOẢN (ADMIN) -->
+      <!-- TAB 4 (MỚI): THỐNG KÊ DOANH THU THÁNG & CẬP NHẬT TIN TỨC MỖI NGÀY (CHỈ ADMIN) -->
+      <section id="tab-revenue" class="tab-panel admin-only">
+        <div class="card">
+          <div class="card-title">
+            <span>📈 Cập nhật Doanh thu & Tin tức Vận hành Hàng ngày (Chỉ Admin)</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <label style="font-size:12px; color:var(--text-secondary);">Tháng thống kê:</label>
+              <input type="month" id="rev-month-filter" style="padding:5px 10px; border:1px solid var(--border-color); border-radius:6px; font-size:12px;" onchange="renderAll()">
+              <button class="btn btn-success btn-sm" onclick="exportRevenueMonthlyCSV()">📊 Xuất Báo cáo Doanh thu (.CSV)</button>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-bottom: 18px;">
+            <div class="form-group">
+              <label>Ngày ghi nhận</label>
+              <input type="date" id="rev-date">
+            </div>
+            <div class="form-group">
+              <label>Nguồn thu / Hạng mục</label>
+              <input type="text" id="rev-category" placeholder="VD: Bán gói học, Đơn hàng lẻ, Dự án...">
+            </div>
+            <div class="form-group">
+              <label>Doanh thu trong ngày (VNĐ)</label>
+              <input type="number" id="rev-amount" placeholder="VD: 3500000" step="10000">
+            </div>
+            <div class="form-group">
+              <label>Chi phí phát sinh ngày (VNĐ - tùy chọn)</label>
+              <input type="number" id="rev-expense" placeholder="VD: 500000" value="0" step="10000">
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+              <label>Tin tức / Ghi chú cập nhật trong ngày</label>
+              <input type="text" id="rev-news" placeholder="VD: Chốt 12 đơn mới, chạy ads Facebook đạt hiệu quả tốt, sự kiện đặc biệt...">
+            </div>
+            <button class="btn btn-purple" onclick="addDailyRevenue()">+ Cập nhật Doanh thu & Tin tức</button>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:18px;">
+            <div class="kpi-card purple">
+              <div class="kpi-label">Tổng Doanh thu Tháng</div>
+              <div class="kpi-value" id="rev-kpi-total">0 VNĐ</div>
+              <div class="kpi-sub" id="rev-kpi-days">0 bản ghi cập nhật</div>
+            </div>
+            <div class="kpi-card orange">
+              <div class="kpi-label">Chi phí Phát sinh Ngày</div>
+              <div class="kpi-value" id="rev-kpi-expense">0 VNĐ</div>
+              <div class="kpi-sub">Chi phí trực tiếp ghi nhận theo ngày</div>
+            </div>
+            <div class="kpi-card cyan">
+              <div class="kpi-label">Doanh thu Trung bình / Ngày</div>
+              <div class="kpi-value" id="rev-kpi-avg">0 VNĐ</div>
+              <div class="kpi-sub">Tính trên các ngày có doanh thu</div>
+            </div>
+            <div class="kpi-card mint">
+              <div class="kpi-label">Lợi nhuận Ước tính Tháng</div>
+              <div class="kpi-value" id="rev-kpi-profit">0 VNĐ</div>
+              <div class="kpi-sub" id="rev-kpi-profit-sub">Doanh thu - Chi phí ngày - Quỹ lương tháng</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 10px; font-size: 13px; font-weight: 700; color: var(--tech-blue-dark);">
+            Biểu đồ Doanh thu Theo Ngày trong Tháng
+          </div>
+          <div id="revenue-daily-chart" class="chart-wrapper"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Nhật ký Doanh thu & Tin tức Cập nhật Hàng ngày</span>
+            <span style="font-size:12px; color:var(--text-secondary);">Sắp xếp mới nhất lên đầu</span>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ngày</th>
+                  <th>Nguồn thu / Hạng mục</th>
+                  <th>Doanh thu</th>
+                  <th>Chi phí ngày</th>
+                  <th>Thu ròng ngày</th>
+                  <th>Tin tức & Ghi chú trong ngày</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="revenue-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5 (MỚI): QUẢN LÝ ĐỒ NHẬP VỀ & ĐỒ TIÊU THỤ SAU ĐỢT GÓI (CHỈ ADMIN) -->
+      <section id="tab-inventory" class="tab-panel admin-only">
+        <div class="split-grid-2">
+          <!-- NHẬP HÀNG VỀ -->
+          <div class="card">
+            <div class="card-title">
+              <span>📦 1. Ghi nhận Đồ Nhập về (Nhập Kho)</span>
+            </div>
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+              <div class="form-group">
+                <label>Ngày nhập hàng</label>
+                <input type="date" id="inv-in-date">
+              </div>
+              <div class="form-group">
+                <label>Mã / Tên đợt nhập</label>
+                <input type="text" id="inv-in-batch" placeholder="VD: Nhập đợt 1 tháng 12">
+              </div>
+              <div class="form-group">
+                <label>Tên đồ / Vật tư nhập về</label>
+                <input type="text" id="inv-in-item" list="inventory-item-list" placeholder="VD: Hộp carton, Túi zip, Tem dán...">
+              </div>
+              <div class="form-group">
+                <label>Đơn vị tính</label>
+                <input type="text" id="inv-in-unit" placeholder="VD: cái, cuộn, kg, hộp" value="cái">
+              </div>
+              <div class="form-group">
+                <label>Số lượng nhập</label>
+                <input type="number" id="inv-in-qty" min="0" step="0.01" placeholder="VD: 500">
+              </div>
+              <div class="form-group">
+                <label>Đơn giá nhập (VNĐ)</label>
+                <input type="number" id="inv-in-price" min="0" step="500" placeholder="VD: 3500" value="0">
+              </div>
+              <div class="form-group" style="grid-column: span 2;">
+                <label>Nhà cung cấp / Ghi chú</label>
+                <input type="text" id="inv-in-note" placeholder="VD: Nhập từ xưởng bao bì A">
+              </div>
+              <button class="btn btn-success" style="grid-column: span 2;" onclick="addInventoryImport()">+ Lưu Phiếu Nhập Đồ</button>
+            </div>
+          </div>
+
+          <!-- TIÊU THỤ SAU ĐỢT GÓI -->
+          <div class="card">
+            <div class="card-title">
+              <span>🚚 2. Ghi nhận Đồ Tiêu thụ sau Đợt gói</span>
+            </div>
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+              <div class="form-group">
+                <label>Ngày chốt đợt gói</label>
+                <input type="date" id="inv-out-date">
+              </div>
+              <div class="form-group">
+                <label>Tên / Mã Đợt gói</label>
+                <input type="text" id="inv-out-batch" placeholder="VD: Đợt gói 01/12 - 150 bộ">
+              </div>
+              <div class="form-group">
+                <label>Mặt hàng đã tiêu thụ</label>
+                <input type="text" id="inv-out-item" list="inventory-item-list" placeholder="Chọn hoặc gõ tên mặt hàng...">
+              </div>
+              <div class="form-group">
+                <label>Số lượng tiêu thụ</label>
+                <input type="number" id="inv-out-qty" min="0" step="0.01" placeholder="VD: 155">
+              </div>
+              <div class="form-group">
+                <label>Số lượng thành phẩm gói được</label>
+                <input type="number" id="inv-out-packs" min="0" step="1" placeholder="VD: 150" value="0">
+              </div>
+              <div class="form-group">
+                <label>Ghi chú / Hao hụt trong đợt gói</label>
+                <input type="text" id="inv-out-note" placeholder="VD: Hỏng 5 hộp khi đóng gói">
+              </div>
+              <button class="btn btn-warning" style="grid-column: span 2;" onclick="addPackingConsumption()">+ Lưu Tiêu thụ Đợt gói</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TỔNG HỢP TỒN KHO TỰ ĐỘNG -->
+        <div class="card">
+          <div class="card-title">
+            <span>📊 Bảng Tổng hợp Nhập - Tiêu thụ - Tồn kho Thực tế</span>
+            <button class="btn btn-success btn-sm" onclick="exportInventoryCSV()">📊 Xuất Báo cáo Kho & Đợt gói (.CSV)</button>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tên Đồ / Vật tư</th>
+                  <th>Đơn vị</th>
+                  <th>Tổng Đã Nhập</th>
+                  <th>Tổng Đã Tiêu thụ</th>
+                  <th>Tồn kho Hiện tại</th>
+                  <th>Tổng Tiền Nhập</th>
+                  <th>Trạng thái Tồn kho</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-summary-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="split-grid-2">
+          <!-- LỊCH SỬ NHẬP HÀNG -->
+          <div class="card">
+            <div class="card-title">
+              <span>Lịch sử Nhập Đồ về</span>
+            </div>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ngày & Đợt nhập</th>
+                    <th>Mặt hàng</th>
+                    <th>SL Nhập</th>
+                    <th>Thành tiền</th>
+                    <th>Ghi chú</th>
+                    <th>Xóa</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-import-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- LỊCH SỬ TIÊU THỤ ĐỢT GÓI -->
+          <div class="card">
+            <div class="card-title">
+              <span>Lịch sử Tiêu thụ theo Đợt gói</span>
+            </div>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ngày & Đợt gói</th>
+                    <th>Mặt hàng</th>
+                    <th>SL Tiêu thụ</th>
+                    <th>SL Gói xong</th>
+                    <th>Ghi chú</th>
+                    <th>Xóa</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-consumption-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: QUẢN LÝ TÀI KHOẢN (ADMIN) -->
       <section id="tab-accounts" class="tab-panel admin-only">
         <div class="card">
           <div class="card-title">
@@ -761,12 +1143,12 @@
         </div>
       </section>
 
-      <!-- TAB 5: CẤU HÌNH ĐỒNG BỘ CLOUD & XUẤT SHEET (ADMIN) -->
+      <!-- TAB 7: CẤU HÌNH ĐỒNG BỘ CLOUD & XUẤT SHEET (ADMIN) -->
       <section id="tab-backup" class="tab-panel admin-only">
         <div class="card">
           <div class="card-title">1. Cấu hình Đồng bộ Đám mây Thời gian thực (Google Drive Cloud Sync)</div>
           <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">
-            Hệ thống đã được gắn sẵn đường dẫn <strong>Google Apps Script Web App URL</strong> của bạn để tự động đồng bộ mọi thao tác chấm công và báo cáo cuối buổi của nhân viên về Google Drive.
+            Hệ thống đã được gắn sẵn đường dẫn <strong>Google Apps Script Web App URL</strong> với cơ chế đồng bộ chạy ngầm không chặn thao tác (Optimistic Sync Queue).
           </p>
           <div class="form-grid">
             <div class="form-group" style="grid-column: span 2;">
@@ -779,10 +1161,10 @@
 
         <div class="card">
           <div class="card-title">2. Xuất File Sheet Tổng hợp Lương & Chấm công Cuối tháng (Toàn hệ thống)</div>
-          <div class="form-grid" style="max-width: 750px;">
+          <div class="form-grid" style="max-width: 780px;">
             <div class="form-group">
               <label>Chọn Tháng/Năm Xuất Báo cáo</label>
-              <input type="month" id="export-month-picker" value="2026-11">
+              <input type="month" id="export-month-picker">
             </div>
             <button class="btn btn-success" onclick="exportMonthlySheet()">📊 Tải File Sheet Tổng hợp Toàn bộ (.CSV)</button>
             <button class="btn btn-secondary" onclick="exportAttendanceDetailSheet()">📋 Xuất Riêng Bảng Chấm công Chi tiết (.CSV)</button>
@@ -806,11 +1188,18 @@
     </main>
   </div>
 
-  <!-- MODAL 1: SỬA NHÂN VIÊN -->
+  <!-- DATALIST GỢI Ý NGÂN HÀNG & VẬT TƯ -->
+  <datalist id="vn-bank-list"></datalist>
+  <datalist id="inventory-item-list"></datalist>
+
+  <!-- INPUT ẨN ĐỂ UPLOAD NHANH QR TỪ BẢNG NHÂN VIÊN -->
+  <input type="file" id="quick-emp-qr-upload-input" accept="image/*" class="hidden" onchange="processQuickRowQRUpload(this)">
+
+  <!-- MODAL 1: SỬA NHÂN VIÊN (CÓ UPLOAD & GIẢI MÃ QR) -->
   <div class="modal-overlay" id="modal-edit-employee">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>Chỉnh sửa Hồ sơ Nhân viên</h3>
+        <h3>Chỉnh sửa Hồ sơ Nhân viên & Mã QR Ngân hàng</h3>
         <button class="modal-close" onclick="closeModal('modal-edit-employee')">&times;</button>
       </div>
       <input type="hidden" id="edit-emp-id">
@@ -825,11 +1214,17 @@
         </div>
         <div class="form-group">
           <label>Ngân hàng thụ hưởng</label>
-          <input type="text" id="edit-emp-bank">
+          <input type="text" id="edit-emp-bank" list="vn-bank-list">
         </div>
         <div class="form-group">
           <label>Số Tài khoản Ngân hàng</label>
           <input type="text" id="edit-emp-acc">
+        </div>
+        <div class="form-group">
+          <label>Tải ảnh QR Ngân hàng của Nhân viên (Tự động giải mã VietQR)</label>
+          <input type="file" id="edit-emp-qr-file" accept="image/*" onchange="handleEditEmpQRUpload(this)">
+          <div id="edit-emp-qr-status" class="ocr-status">Chưa thay đổi ảnh QR</div>
+          <img id="edit-emp-qr-preview" class="hidden" style="max-width:140px; border:1px solid var(--border-color); border-radius:8px; margin-top:6px;">
         </div>
         <div class="form-group" style="flex-direction: row; align-items: center; gap: 8px; margin-top: 4px;">
           <input type="checkbox" id="edit-emp-sync-att" checked style="width:16px; height:16px;">
@@ -900,7 +1295,7 @@
         <button class="modal-close" onclick="closeModal('modal-drive-backup')">&times;</button>
       </div>
       <div style="font-size:13px; line-height:1.6; color:var(--text-secondary); margin-bottom:14px;">
-        Đường dẫn Google Apps Script Web App bên dưới đang được dùng để đồng bộ dữ liệu thời gian thực giữa tất cả nhân viên và Admin.
+        Đường dẫn Google Apps Script Web App bên dưới đang được dùng để đồng bộ dữ liệu tức thì giữa tất cả nhân viên và Admin.
       </div>
       <div class="form-group" style="margin-bottom:14px;">
         <label>Google Apps Script Web App URL</label>
@@ -913,7 +1308,7 @@
     </div>
   </div>
 
-  <!-- MODAL 4: CHẤM ĐIỂM THƯỞNG / PHẠT CHO BÁO CÁO CUỐI BUỔI (DÀNH CHO ADMIN) -->
+  <!-- MODAL 4: CHẤM ĐIỂM THƯỞNG / PHẠT CHO BÁO CÁO CUỐI BUỔI (ADMIN) -->
   <div class="modal-overlay" id="modal-grade-eval">
     <div class="modal-box" style="max-width: 460px;">
       <div class="modal-header">
@@ -950,14 +1345,187 @@
     </div>
   </div>
 
+  <!-- MODAL 5 (MỚI - ADMIN): THANH TOÁN LƯƠNG TỰ ĐỘNG QUA QR & LINK NGÂN HÀNG -->
+  <div class="modal-overlay" id="modal-qr-pay">
+    <div class="modal-box" style="max-width: 760px;">
+      <div class="modal-header">
+        <h3>💳 Thanh toán Lương Tự động qua QR Ngân hàng</h3>
+        <button class="modal-close" onclick="closeModal('modal-qr-pay')">&times;</button>
+      </div>
+      <input type="hidden" id="qr-pay-emp-id">
+
+      <div class="qr-pay-grid">
+        <!-- Cột thông tin thanh toán -->
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="form-group">
+            <label>Nhân viên thụ hưởng</label>
+            <input type="text" id="qr-pay-emp-name" readonly>
+          </div>
+          <div class="form-group">
+            <label>Ngân hàng nhận lương (Mã BIN VietQR)</label>
+            <select id="qr-pay-bank-bin" onchange="updateQRPaymentPreview(true)"></select>
+          </div>
+          <div class="form-group">
+            <label>Số tài khoản nhận</label>
+            <input type="text" id="qr-pay-account" oninput="updateQRPaymentPreview(true)">
+          </div>
+          <div class="form-group">
+            <label>Kỳ lương thanh toán (Tháng/Năm)</label>
+            <input type="month" id="qr-pay-month" onchange="recalcQRPayForMonth()">
+          </div>
+          <div class="form-group">
+            <label>Số tiền thanh toán (VNĐ)</label>
+            <input type="number" id="qr-pay-amount" step="1000" oninput="updateQRPaymentPreview(false)">
+          </div>
+          <div class="form-group">
+            <label>Nội dung chuyển khoản tự động</label>
+            <input type="text" id="qr-pay-desc" oninput="updateQRPaymentPreview(false)">
+          </div>
+          <div class="form-group">
+            <label>Ứng dụng Ngân hàng bạn dùng để chuyển tiền (Mở thẳng App)</label>
+            <select id="qr-pay-sender-app" onchange="updateQRPaymentPreview(false)"></select>
+          </div>
+        </div>
+
+        <!-- Cột mã QR & Link thanh toán trực tiếp -->
+        <div class="qr-preview-panel">
+          <div style="font-size:13px; font-weight:700; color:var(--tech-blue-dark); margin-bottom:4px;">
+            Mã VietQR Tự động (Đã điền sẵn số tiền & nội dung)
+          </div>
+          <div id="qr-pay-warning" class="hidden" style="background:#FCE8E6; color:#C5221F; padding:8px; border-radius:6px; font-size:12px; margin:8px 0;">
+            Vui lòng chọn Ngân hàng nhận và nhập Số tài khoản (hoặc tải ảnh QR nhân viên) để tạo mã thanh toán tự động.
+          </div>
+          <img id="qr-dynamic-image" class="qr-dynamic-img" alt="Mã VietQR Thanh toán Lương">
+
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+            <a id="qr-bank-deeplink-btn" href="#" target="_blank" rel="noopener" class="btn btn-purple" style="width:100%;">
+              🚀 Mở thẳng App Ngân hàng Thanh toán Ngay
+            </a>
+            <div style="display:flex; gap:6px;">
+              <a id="qr-image-direct-link" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="flex:1;">
+                🔗 Mở Link QR
+              </a>
+              <button class="btn btn-sm" style="flex:1;" onclick="copyQRPaymentLink()">📋 Copy Link QR</button>
+            </div>
+          </div>
+
+          <div class="qr-link-box" id="qr-link-display"></div>
+
+          <div id="qr-original-uploaded-box" class="hidden" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
+            <div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px;">Ảnh QR gốc nhân viên đã tải lên (đối chiếu):</div>
+            <img id="qr-original-uploaded-img" style="max-width:90px; border-radius:6px; border:1px solid var(--border-color);">
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-danger" onclick="closeModal('modal-qr-pay')">Đóng</button>
+        <button class="btn btn-success" id="btn-mark-salary-paid" onclick="markSalaryAsPaid()">✓ Xác nhận Đã Thanh toán Lương Kỳ này</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6 (MỚI - ADMIN): SỬA BẢN GHI DOANH THU NGÀY -->
+  <div class="modal-overlay" id="modal-edit-revenue">
+    <div class="modal-box" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3>✎ Chỉnh sửa Doanh thu & Tin tức Ngày</h3>
+        <button class="modal-close" onclick="closeModal('modal-edit-revenue')">&times;</button>
+      </div>
+      <input type="hidden" id="edit-rev-id">
+      <div class="form-grid" style="grid-template-columns: 1fr;">
+        <div class="form-group">
+          <label>Ngày ghi nhận</label>
+          <input type="date" id="edit-rev-date">
+        </div>
+        <div class="form-group">
+          <label>Nguồn thu / Hạng mục</label>
+          <input type="text" id="edit-rev-category">
+        </div>
+        <div class="form-group">
+          <label>Doanh thu (VNĐ)</label>
+          <input type="number" id="edit-rev-amount" step="10000">
+        </div>
+        <div class="form-group">
+          <label>Chi phí phát sinh (VNĐ)</label>
+          <input type="number" id="edit-rev-expense" step="10000">
+        </div>
+        <div class="form-group">
+          <label>Tin tức / Ghi chú trong ngày</label>
+          <input type="text" id="edit-rev-news">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" onclick="closeModal('modal-edit-revenue')">Hủy</button>
+        <button class="btn btn-success" onclick="saveEditedRevenue()">Lưu Thay đổi</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
-    // ĐÃ GẮN SẴN LINK GOOGLE APPS SCRIPT WEB APP CỦA BẠN:
+    // ĐƯỜNG DẪN GOOGLE APPS SCRIPT CLOUD SYNC
     // =========================================================================
     const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxURxh5Afu5EA_oeHncSWP8Ofw9MyNIvPOt0q-iudl71Ijr2xMHPHFPAmE5fszjtahE2A/exec';
 
     const STORAGE_KEY = 'EDTECH_CENTRE_HRM_V7';
     const SESSION_KEY = 'EDTECH_CENTRE_CURRENT_USER_V7';
+    const SENDER_APP_KEY = 'EDTECH_PAYER_BANK_APP';
+
+    // Danh sách Ngân hàng Việt Nam chuẩn NAPAS / VietQR BIN & App DeepLink ID
+    const VIETNAM_BANKS = [
+      { bin: '970422', name: 'MB Bank', short: 'MB', appId: 'mb', aliases: ['mbbank', 'mb bank', 'quan doi', 'mb'] },
+      { bin: '970436', name: 'Vietcombank', short: 'VCB', appId: 'vcb', aliases: ['vietcombank', 'vcb', 'ngoai thuong'] },
+      { bin: '970407', name: 'Techcombank', short: 'TCB', appId: 'tcb', aliases: ['techcombank', 'tcb', 'ky thuong'] },
+      { bin: '970418', name: 'BIDV', short: 'BIDV', appId: 'bidv', aliases: ['bidv', 'dau tu phat trien'] },
+      { bin: '970415', name: 'VietinBank', short: 'ICB', appId: 'icb', aliases: ['vietinbank', 'vietin', 'icb', 'cong thuong'] },
+      { bin: '970416', name: 'ACB', short: 'ACB', appId: 'acb', aliases: ['acb', 'a chau'] },
+      { bin: '970432', name: 'VPBank', short: 'VPB', appId: 'vpb', aliases: ['vpbank', 'vp bank', 'vpb'] },
+      { bin: '970423', name: 'TPBank', short: 'TPB', appId: 'tpb', aliases: ['tpbank', 'tp bank', 'tien phong', 'tpb'] },
+      { bin: '970403', name: 'Sacombank', short: 'STB', appId: 'stb', aliases: ['sacombank', 'stb'] },
+      { bin: '970405', name: 'Agribank', short: 'VBA', appId: 'vba', aliases: ['agribank', 'vba', 'nong nghiep'] },
+      { bin: '970437', name: 'HDBank', short: 'HDB', appId: 'hdb', aliases: ['hdbank', 'hd bank', 'hdb'] },
+      { bin: '970441', name: 'VIB', short: 'VIB', appId: 'vib', aliases: ['vib', 'quoc te'] },
+      { bin: '970443', name: 'SHB', short: 'SHB', appId: 'shb', aliases: ['shb', 'sai gon ha noi'] },
+      { bin: '970448', name: 'OCB', short: 'OCB', appId: 'ocb', aliases: ['ocb', 'phuong dong'] },
+      { bin: '970426', name: 'MSB', short: 'MSB', appId: 'msb', aliases: ['msb', 'hang hai'] },
+      { bin: '970440', name: 'SeABank', short: 'SEAB', appId: 'seab', aliases: ['seabank', 'sea bank'] },
+      { bin: '970431', name: 'Eximbank', short: 'EIB', appId: 'eib', aliases: ['eximbank', 'eib'] },
+      { bin: '970449', name: 'LPBank', short: 'LPB', appId: 'lpb', aliases: ['lpbank', 'lienviet', 'lpb'] },
+      { bin: '970428', name: 'Nam A Bank', short: 'NAB', appId: 'nab', aliases: ['namabank', 'nam a'] },
+      { bin: '546034', name: 'Cake by VPBank', short: 'CAKE', appId: 'cake', aliases: ['cake'] },
+      { bin: '970454', name: 'BVBank / Timo', short: 'VCCB', appId: 'timo', aliases: ['timo', 'bvbank', 'ban viet', 'vccb'] },
+      { bin: '970424', name: 'Shinhan Bank', short: 'SHBVN', appId: 'shbvn', aliases: ['shinhan'] },
+      { bin: '970412', name: 'PVcomBank', short: 'PVCB', appId: 'pvcb', aliases: ['pvcombank', 'pvcb'] },
+      { bin: '970425', name: 'ABBank', short: 'ABB', appId: 'abb', aliases: ['abbank', 'an binh'] },
+      { bin: '970409', name: 'Bac A Bank', short: 'BAB', appId: 'bab', aliases: ['bacabank', 'bac a'] },
+      { bin: '970419', name: 'NCB', short: 'NCB', appId: 'ncb', aliases: ['ncb', 'quoc dan'] },
+      { bin: '970452', name: 'KienLongBank', short: 'KLB', appId: 'klb', aliases: ['kienlongbank', 'klb'] },
+      { bin: '970433', name: 'VietBank', short: 'VIETBANK', appId: 'vietbank', aliases: ['vietbank'] },
+      { bin: '970427', name: 'VietABank', short: 'VAB', appId: 'vab', aliases: ['vietabank', 'viet a'] },
+      { bin: '970414', name: 'OceanBank', short: 'OCEANBANK', appId: 'oceanbank', aliases: ['oceanbank'] }
+    ];
+
+    const PAYER_APPS = [
+      { appId: 'mb', label: 'MB Bank' },
+      { appId: 'vcb', label: 'VCB Digibank (Vietcombank)' },
+      { appId: 'tcb', label: 'Techcombank Mobile' },
+      { appId: 'bidv', label: 'BIDV SmartBanking' },
+      { appId: 'icb', label: 'VietinBank iPay' },
+      { appId: 'acb', label: 'ACB ONE' },
+      { appId: 'vpb', label: 'VPBank NEO' },
+      { appId: 'tpb', label: 'TPBank Mobile' },
+      { appId: 'stb', label: 'Sacombank Pay' },
+      { appId: 'vba', label: 'Agribank Plus' },
+      { appId: 'vib', label: 'MyVIB' },
+      { appId: 'hdb', label: 'HDBank' },
+      { appId: 'ocb', label: 'OCB OMNI' },
+      { appId: 'msb', label: 'MSB mBank' },
+      { appId: 'shb', label: 'SHB Mobile' },
+      { appId: 'cake', label: 'Cake by VPBank' },
+      { appId: 'timo', label: 'Timo Digital Bank' },
+      { appId: 'momo', label: 'Ví MoMo' }
+    ];
 
     const defaultState = {
       users: [
@@ -977,8 +1545,8 @@
         }
       ],
       employees: [
-        { id: 'NV01', name: 'Vũ Vinh Sơn', rate: 25000, bank: 'MB Bank', account: '889900112233' },
-        { id: 'NV02', name: 'Nguyễn Hoàng Anh', rate: 35000, bank: 'Techcombank', account: '190366889901' }
+        { id: 'NV01', name: 'Vũ Vinh Sơn', rate: 25000, bank: 'MB Bank', bankBin: '970422', account: '889900112233', qrImage: '', qrRaw: '' },
+        { id: 'NV02', name: 'Nguyễn Hoàng Anh', rate: 35000, bank: 'Techcombank', bankBin: '970407', account: '190366889901', qrImage: '', qrRaw: '' }
       ],
       attendance: [
         {
@@ -994,12 +1562,77 @@
         }
       ],
       evaluations: [],
-      driveWebhookUrl: CLOUD_SYNC_URL
+      revenues: [],
+      inventoryImports: [],
+      packingConsumptions: [],
+      salaryPayments: [],
+      driveWebhookUrl: CLOUD_SYNC_URL,
+      _localRev: 0
     };
 
     let state = loadState();
     let currentUser = null;
-    let isSyncing = false;
+
+    // Hàng đợi đồng bộ nền siêu mượt (Instant Optimistic Sync)
+    let isPulling = false;
+    let isPushing = false;
+    let pendingPush = false;
+    let lastMutationTime = 0;
+
+    // Kênh đồng bộ tức thì giữa các tab trình duyệt
+    let syncChannel = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        syncChannel = new BroadcastChannel('edtech_centre_hrm_realtime');
+        syncChannel.onmessage = (event) => {
+          if (event.data && event.data.type === 'STATE_UPDATED') {
+            const incoming = loadState();
+            if ((incoming._localRev || 0) >= (state._localRev || 0)) {
+              state = incoming;
+              renderAll();
+            }
+          }
+        };
+      }
+    } catch (e) {}
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          const incoming = JSON.parse(e.newValue);
+          ensureDataSchema(incoming);
+          state = incoming;
+          renderAll();
+        } catch (err) {}
+      }
+    });
+
+    // Biến tạm lưu ảnh QR đang upload ở form thêm/sửa nhân viên
+    let pendingNewEmpQR = { qrImage: '', qrRaw: '', bankBin: '' };
+    let pendingEditEmpQR = { changed: false, qrImage: '', qrRaw: '', bankBin: '' };
+    let quickUploadTargetEmpId = null;
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = `toast-item ${type}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
 
     function openAnnouncementModal() {
       document.getElementById('modal-announcement').classList.add('active');
@@ -1017,8 +1650,16 @@
       text.textContent = message;
     }
 
-    function ensureRootAdmin(targetState) {
+    function ensureDataSchema(targetState) {
       if (!targetState.users) targetState.users = [];
+      if (!targetState.employees) targetState.employees = [];
+      if (!targetState.attendance) targetState.attendance = [];
+      if (!targetState.evaluations) targetState.evaluations = [];
+      if (!targetState.revenues) targetState.revenues = [];
+      if (!targetState.inventoryImports) targetState.inventoryImports = [];
+      if (!targetState.packingConsumptions) targetState.packingConsumptions = [];
+      if (!targetState.salaryPayments) targetState.salaryPayments = [];
+
       const rootAdmin = targetState.users.find(u => u.username === 'admin1107');
       if (!rootAdmin) {
         targetState.users.unshift({
@@ -1032,6 +1673,17 @@
         rootAdmin.password = '11072007edtech';
         rootAdmin.role = 'admin';
       }
+
+      // Chuẩn hóa trường QR & BIN cho nhân viên cũ
+      targetState.employees.forEach(emp => {
+        if (!emp.bankBin) {
+          const found = findBankByName(emp.bank);
+          emp.bankBin = found ? found.bin : '';
+        }
+        if (typeof emp.qrImage === 'undefined') emp.qrImage = '';
+        if (typeof emp.qrRaw === 'undefined') emp.qrRaw = '';
+      });
+
       targetState.driveWebhookUrl = CLOUD_SYNC_URL;
     }
 
@@ -1040,87 +1692,126 @@
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          ensureRootAdmin(parsed);
+          ensureDataSchema(parsed);
           return parsed;
         }
       } catch (e) {
         console.warn('Không thể đọc localStorage:', e);
       }
       const copy = JSON.parse(JSON.stringify(defaultState));
-      ensureRootAdmin(copy);
+      ensureDataSchema(copy);
       return copy;
     }
 
-    async function saveState(pushToCloudServer = true) {
+    // Lưu tức thì không chặn UI + đẩy nền lên Cloud ngay lập tức
+    function saveStateInstant(pushToCloudServer = true) {
+      state._localRev = Date.now();
+      lastMutationTime = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         console.warn('Dung lượng lưu trữ lớn:', e);
       }
+      if (syncChannel) {
+        try { syncChannel.postMessage({ type: 'STATE_UPDATED', rev: state._localRev }); } catch (e) {}
+      }
       if (pushToCloudServer) {
-        await pushToCloud();
+        scheduleCloudPush();
       }
     }
 
-    async function pullFromCloud(showAlert = false) {
+    function scheduleCloudPush() {
       const url = getActiveCloudUrl();
       if (!url) {
-        updateSyncBanner('offline', 'Chế độ Offline (Chưa gắn link Google Apps Script Cloud Sync)');
+        updateSyncBanner('offline', 'Chế độ Offline (Chưa gắn link Google Apps Script)');
+        return;
+      }
+      if (isPushing) {
+        pendingPush = true;
+        return;
+      }
+      executeCloudPush();
+    }
+
+    async function executeCloudPush() {
+      const url = getActiveCloudUrl();
+      if (!url) return;
+      isPushing = true;
+      pendingPush = false;
+      updateSyncBanner('syncing', '⚡ Đang đồng bộ tức thì lên Google Drive Cloud...');
+
+      try {
+        const payload = JSON.stringify({
+          updatedAt: new Date().toISOString(),
+          system: 'Quản lý Nhân Sự EdTech Centre',
+          data: state
+        });
+        await fetch(url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: payload
+        });
+        updateSyncBanner('online', `✓ Đã đồng bộ Cloud lúc ${formatDateTime(Date.now())}`);
+      } catch (err) {
+        console.warn('Lỗi đẩy Cloud:', err);
+        updateSyncBanner('offline', 'Mất kết nối tạm thời — Dữ liệu đã lưu an toàn trên máy');
+      } finally {
+        isPushing = false;
+        if (pendingPush) {
+          pendingPush = false;
+          executeCloudPush();
+        }
+      }
+    }
+
+    async function pullFromCloud(showNotice = false) {
+      const url = getActiveCloudUrl();
+      if (!url) {
+        updateSyncBanner('offline', 'Chế độ Offline (Chưa gắn link Google Apps Script)');
         return false;
       }
-      if (isSyncing) return false;
-      isSyncing = true;
-      updateSyncBanner('syncing', 'Đang tải dữ liệu đồng bộ từ Google Drive Cloud...');
+      // Không ghi đè nếu đang đẩy dữ liệu mới hoặc vừa sửa trong 3 giây gần nhất
+      if (isPulling || isPushing || pendingPush || (!showNotice && Date.now() - lastMutationTime < 3500)) {
+        return false;
+      }
+      isPulling = true;
+      updateSyncBanner('syncing', 'Đang kiểm tra dữ liệu mới từ Cloud...');
 
       try {
         const res = await fetch(url + '?t=' + Date.now(), { method: 'GET', redirect: 'follow' });
         const json = await res.json();
         const remoteData = json.data || json;
+
+        // Kiểm tra lại xem người dùng có vừa thao tác trong lúc chờ fetch không
+        if (isPushing || pendingPush || (!showNotice && Date.now() - lastMutationTime < 3500)) {
+          isPulling = false;
+          return false;
+        }
+
         if (remoteData && Array.isArray(remoteData.employees) && Array.isArray(remoteData.attendance)) {
-          state = remoteData;
-          ensureRootAdmin(state);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          renderAll();
-          updateSyncBanner('online', `Đã đồng bộ Cloud lúc ${formatDateTime(Date.now())}`);
-          if (showAlert) alert('Đã cập nhật dữ liệu mới nhất từ Cloud!');
-          isSyncing = false;
+          const remoteRev = remoteData._localRev || 0;
+          const localRev = state._localRev || 0;
+          if (showNotice || remoteRev >= localRev || localRev === 0) {
+            state = remoteData;
+            ensureDataSchema(state);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderAll();
+          }
+          updateSyncBanner('online', `✓ Đã đồng bộ Cloud lúc ${formatDateTime(Date.now())}`);
+          if (showNotice) showToast('Đã cập nhật dữ liệu mới nhất từ Cloud!', 'success');
+          isPulling = false;
           return true;
         } else {
-          isSyncing = false;
-          await pushToCloud();
+          isPulling = false;
+          scheduleCloudPush();
           return true;
         }
       } catch (err) {
         console.warn('Lỗi tải Cloud:', err);
         updateSyncBanner('offline', 'Không thể kết nối Cloud (Đang dùng dữ liệu bộ nhớ máy)');
-        isSyncing = false;
-        return false;
-      }
-    }
-
-    async function pushToCloud() {
-      const url = getActiveCloudUrl();
-      if (!url) {
-        updateSyncBanner('offline', 'Chế độ Offline (Chưa gắn link Google Apps Script Cloud Sync)');
-        return false;
-      }
-      updateSyncBanner('syncing', 'Đang đồng bộ dữ liệu lên Google Drive Cloud...');
-      try {
-        await fetch(url, {
-          method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            updatedAt: new Date().toISOString(),
-            system: 'Quản lý Nhân Sự EdTech Centre',
-            data: state
-          })
-        });
-        updateSyncBanner('online', `Đã lưu & đồng bộ Cloud lúc ${formatDateTime(Date.now())}`);
-        return true;
-      } catch (err) {
-        console.warn('Lỗi đẩy Cloud:', err);
-        updateSyncBanner('offline', 'Lỗi đường truyền khi đẩy lên Cloud');
+        if (showNotice) showToast('Không thể kết nối Cloud lúc này.', 'warning');
+        isPulling = false;
         return false;
       }
     }
@@ -1152,6 +1843,206 @@
       });
     }
 
+    /* ==================== GIẢI MÃ VIETQR (EMVCo TLV) & TRA CỨU NGÂN HÀNG ==================== */
+    function normalizeText(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    function findBankByBin(bin) {
+      return VIETNAM_BANKS.find(b => b.bin === String(bin || '').trim()) || null;
+    }
+
+    function findBankByName(name) {
+      const n = normalizeText(name);
+      if (!n) return null;
+      return VIETNAM_BANKS.find(b =>
+        normalizeText(b.name) === n ||
+        normalizeText(b.short) === n ||
+        b.aliases.some(a => n.includes(a) || a.includes(n))
+      ) || null;
+    }
+
+    function parseEMVCoTLV(str) {
+      const result = {};
+      let i = 0;
+      while (i + 4 <= str.length) {
+        const tag = str.slice(i, i + 2);
+        const len = parseInt(str.slice(i + 2, i + 4), 10);
+        if (isNaN(len) || i + 4 + len > str.length) break;
+        result[tag] = str.slice(i + 4, i + 4 + len);
+        i += 4 + len;
+      }
+      return result;
+    }
+
+    function extractVietQRInfo(rawQR) {
+      if (!rawQR) return null;
+      const root = parseEMVCoTLV(rawQR);
+      const merchantField = root['38'] || root['26'] || root['27'];
+      if (!merchantField) return null;
+
+      const sub = parseEMVCoTLV(merchantField);
+      let bin = '';
+      let account = '';
+
+      if (sub['01']) {
+        const org = parseEMVCoTLV(sub['01']);
+        if (org['00'] && org['01']) {
+          bin = org['00'];
+          account = org['01'];
+        } else {
+          // Một số QR định dạng ngắn
+          bin = sub['00'] || '';
+          account = sub['01'] || '';
+        }
+      }
+      if (!bin || !account) return null;
+      const bank = findBankByBin(bin);
+      return {
+        bin,
+        account,
+        bankName: bank ? bank.name : `Ngân hàng (BIN ${bin})`
+      };
+    }
+
+    function decodeQRFromFile(file) {
+      return new Promise((resolve) => {
+        if (!file || typeof jsQR === 'undefined') return resolve(null);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 900;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const imageData = ctx.getImageData(0, 0, w, h);
+            const code = jsQR(imageData.data, w, h, { inversionAttempts: 'attemptBoth' });
+            if (code && code.data) {
+              const parsed = extractVietQRInfo(code.data);
+              resolve({ raw: code.data, parsed });
+            } else {
+              resolve(null);
+            }
+          };
+          img.onerror = () => resolve(null);
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleQuickQRUpload(input, bankInputId, accInputId, statusId) {
+      const file = input.files[0];
+      const statusEl = document.getElementById(statusId);
+      if (!file) return;
+      statusEl.className = 'ocr-status scanning';
+      statusEl.textContent = '⏳ Đang giải mã QR ngân hàng...';
+
+      const [decoded, compressed] = await Promise.all([
+        decodeQRFromFile(file),
+        compressImageToDataURL(file, 320, 0.78)
+      ]);
+
+      pendingNewEmpQR = { qrImage: compressed || '', qrRaw: '', bankBin: '' };
+      if (decoded && decoded.parsed) {
+        pendingNewEmpQR.qrRaw = decoded.raw;
+        pendingNewEmpQR.bankBin = decoded.parsed.bin;
+        document.getElementById(bankInputId).value = decoded.parsed.bankName;
+        document.getElementById(accInputId).value = decoded.parsed.account;
+        statusEl.className = 'ocr-status success';
+        statusEl.textContent = `✓ Đọc QR: ${decoded.parsed.bankName} - ${decoded.parsed.account}`;
+      } else {
+        statusEl.className = 'ocr-status';
+        statusEl.textContent = '✓ Đã lưu ảnh QR (nhập thêm Ngân hàng & STK)';
+      }
+    }
+
+    async function handleEditEmpQRUpload(input) {
+      const file = input.files[0];
+      const statusEl = document.getElementById('edit-emp-qr-status');
+      const previewEl = document.getElementById('edit-emp-qr-preview');
+      if (!file) return;
+
+      statusEl.className = 'ocr-status scanning';
+      statusEl.textContent = '⏳ Đang giải mã ảnh QR...';
+
+      const [decoded, compressed] = await Promise.all([
+        decodeQRFromFile(file),
+        compressImageToDataURL(file, 320, 0.78)
+      ]);
+
+      pendingEditEmpQR = {
+        changed: true,
+        qrImage: compressed || '',
+        qrRaw: decoded ? decoded.raw : '',
+        bankBin: decoded && decoded.parsed ? decoded.parsed.bin : ''
+      };
+
+      if (compressed) {
+        previewEl.src = compressed;
+        previewEl.classList.remove('hidden');
+      }
+
+      if (decoded && decoded.parsed) {
+        document.getElementById('edit-emp-bank').value = decoded.parsed.bankName;
+        document.getElementById('edit-emp-acc').value = decoded.parsed.account;
+        statusEl.className = 'ocr-status success';
+        statusEl.textContent = `✓ Đã giải mã VietQR: ${decoded.parsed.bankName} - STK: ${decoded.parsed.account}`;
+      } else {
+        statusEl.className = 'ocr-status';
+        statusEl.textContent = '✓ Đã tải ảnh QR lên (hãy kiểm tra Ngân hàng & STK phía trên)';
+      }
+    }
+
+    function triggerRowQRUpload(empId) {
+      if (!isAdmin()) return;
+      quickUploadTargetEmpId = empId;
+      const input = document.getElementById('quick-emp-qr-upload-input');
+      input.value = '';
+      input.click();
+    }
+
+    async function processQuickRowQRUpload(input) {
+      if (!isAdmin() || !quickUploadTargetEmpId) return;
+      const file = input.files[0];
+      if (!file) return;
+      const emp = state.employees.find(e => e.id === quickUploadTargetEmpId);
+      if (!emp) return;
+
+      showToast(`Đang đọc mã QR của ${emp.name}...`, 'warning');
+      const [decoded, compressed] = await Promise.all([
+        decodeQRFromFile(file),
+        compressImageToDataURL(file, 320, 0.78)
+      ]);
+
+      emp.qrImage = compressed || emp.qrImage;
+      if (decoded && decoded.parsed) {
+        emp.qrRaw = decoded.raw;
+        emp.bankBin = decoded.parsed.bin;
+        emp.bank = decoded.parsed.bankName;
+        emp.account = decoded.parsed.account;
+        showToast(`✓ Đã lưu & giải mã QR: ${emp.bank} (${emp.account})`, 'success');
+      } else {
+        showToast(`✓ Đã lưu ảnh QR cho ${emp.name}`, 'success');
+      }
+
+      renderAll();
+      saveStateInstant(true);
+    }
+
     /* ==================== ĐĂNG NHẬP / ĐĂNG KÝ / PHÂN QUYỀN ==================== */
     function switchAuthTab(mode) {
       const loginForm = document.getElementById('form-login');
@@ -1177,23 +2068,32 @@
       const password = document.getElementById('login-password').value;
 
       if (!username || !password) {
-        return alert('Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu!');
+        return showToast('Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu!', 'error');
       }
 
-      await pullFromCloud(false);
+      // Kiểm tra tức thì trên bộ nhớ máy trước (0ms delay)
+      let user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
 
-      const user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+      // Chỉ chờ kéo Cloud nếu tài khoản mới tạo từ máy khác chưa có trên máy này
       if (!user) {
-        return alert('Tên đăng nhập hoặc mật khẩu không chính xác!');
+        showToast('Đang kiểm tra tài khoản trên Cloud...', 'warning');
+        await pullFromCloud(false);
+        user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+      }
+
+      if (!user) {
+        return showToast('Tên đăng nhập hoặc mật khẩu không chính xác!', 'error');
       }
 
       currentUser = user;
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
       document.getElementById('login-password').value = '';
       applyRolePermissions();
+      showToast(`Đăng nhập thành công — Xin chào ${user.fullName}!`, 'success');
+      pullFromCloud(false); // Đồng bộ ngầm sau khi đã vào giao diện
     }
 
-    async function handleRegister() {
+    function handleRegister() {
       const fullName = document.getElementById('reg-fullname').value.trim();
       const username = document.getElementById('reg-username').value.trim().replace(/\s+/g, '');
       const password = document.getElementById('reg-password').value;
@@ -1201,24 +2101,26 @@
       const account = document.getElementById('reg-acc').value.trim() || 'Chưa cập nhật';
 
       if (!fullName || !username || !password) {
-        return alert('Vui lòng điền đầy đủ Họ tên, Tên đăng nhập và Mật khẩu!');
+        return showToast('Vui lòng điền đầy đủ Họ tên, Tên đăng nhập và Mật khẩu!', 'error');
       }
 
-      await pullFromCloud(false);
-
       if (state.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
-        return alert('Tên đăng nhập này đã tồn tại! Vui lòng chọn tên đăng nhập khác.');
+        return showToast('Tên đăng nhập này đã tồn tại!', 'error');
       }
 
       const nextNum = state.employees.length + 1;
       const empId = 'NV' + (nextNum < 10 ? '0' + nextNum : nextNum) + '_' + Date.now().toString().slice(-2);
+      const foundBank = findBankByName(bank);
 
       state.employees.push({
         id: empId,
         name: fullName,
         rate: 25000,
         bank: bank,
-        account: account
+        bankBin: foundBank ? foundBank.bin : '',
+        account: account,
+        qrImage: '',
+        qrRaw: ''
       });
 
       const newUser = {
@@ -1230,12 +2132,11 @@
       };
 
       state.users.push(newUser);
-      await saveState(true);
-
-      alert(`Đăng ký tài khoản "${username}" thành công! Dữ liệu đã được đồng bộ lên hệ thống.`);
       currentUser = newUser;
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(newUser));
       applyRolePermissions();
+      saveStateInstant(true);
+      showToast(`Đăng ký tài khoản "${username}" thành công!`, 'success');
     }
 
     function handleLogout() {
@@ -1247,6 +2148,16 @@
 
     function isAdmin() {
       return currentUser && currentUser.role === 'admin';
+    }
+
+    function getCurrentMonthStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getTodayDateStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     }
 
     function applyRolePermissions() {
@@ -1265,12 +2176,17 @@
       document.getElementById('current-user-display').textContent = `${currentUser.fullName} (${currentUser.username})`;
       const roleBadge = document.getElementById('current-role-badge');
 
-      const now = new Date();
-      const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const staffMonthFilter = document.getElementById('staff-month-filter');
-      if (staffMonthFilter && !staffMonthFilter.value) {
-        staffMonthFilter.value = currentMonthStr;
-      }
+      const currentMonthStr = getCurrentMonthStr();
+      const todayStr = getTodayDateStr();
+
+      ['staff-month-filter', 'payroll-month-filter', 'rev-month-filter', 'export-month-picker'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = currentMonthStr;
+      });
+      ['rev-date', 'inv-in-date', 'inv-out-date'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = todayStr;
+      });
 
       const tabCloudInput = document.getElementById('tab-cloud-url-input');
       if (tabCloudInput) tabCloudInput.value = getActiveCloudUrl();
@@ -1296,7 +2212,7 @@
         document.getElementById('header-export-btn').textContent = '📊 Xuất Sheet Tổng hợp Toàn Hệ thống (.CSV)';
         document.getElementById('table-export-btn').textContent = '📊 Xuất Sheet Tổng hợp (.CSV)';
         document.getElementById('att-table-title').textContent = 'Bảng Thống kê Chấm công Toàn Hệ thống (Cho phép Sửa, Cập nhật & Xóa)';
-        document.getElementById('nav-btn-gamification').textContent = '3. Báo cáo Cuối buổi & Thi đua Thưởng/Phạt';
+        document.getElementById('nav-btn-gamification').textContent = '3. Báo cáo Cuối buổi & Thi đua';
         document.getElementById('btn-submit-eval').textContent = 'Lưu Báo cáo & Cập nhật Lương';
       } else {
         roleBadge.textContent = 'NHÂN VIÊN (CHẤM CÔNG & BÁO CÁO)';
@@ -1325,21 +2241,21 @@
     }
 
     /* ==================== QUẢN LÝ TÀI KHOẢN & CẤP QUYỀN ADMIN ==================== */
-    async function toggleAccountRole(username) {
+    function toggleAccountRole(username) {
       if (!isAdmin()) return;
       if (username === 'admin1107') {
-        return alert('Không thể hạ quyền của tài khoản Admin gốc (admin1107)!');
+        return showToast('Không thể hạ quyền tài khoản Admin gốc!', 'error');
       }
       const user = state.users.find(u => u.username === username);
       if (!user) return;
 
       user.role = user.role === 'admin' ? 'staff' : 'admin';
-      await saveState(true);
       renderAll();
-      alert(`Đã cập nhật quyền của tài khoản "${username}" thành: ${user.role === 'admin' ? 'QUẢN TRỊ VIÊN (ADMIN)' : 'NHÂN VIÊN'}!`);
+      saveStateInstant(true);
+      showToast(`Đã cập nhật quyền "${username}" thành ${user.role === 'admin' ? 'ADMIN' : 'NHÂN VIÊN'}`, 'success');
     }
 
-    async function adminCreateAccount() {
+    function adminCreateAccount() {
       if (!isAdmin()) return;
       const fullName = document.getElementById('acc-new-fullname').value.trim();
       const username = document.getElementById('acc-new-username').value.trim().replace(/\s+/g, '');
@@ -1348,10 +2264,10 @@
       const role = document.getElementById('acc-new-role').value;
 
       if (!fullName || !username || !password) {
-        return alert('Vui lòng nhập đầy đủ Họ tên, Tên đăng nhập và Mật khẩu!');
+        return showToast('Vui lòng nhập đầy đủ Họ tên, Tên đăng nhập và Mật khẩu!', 'error');
       }
       if (state.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
-        return alert('Tên đăng nhập đã tồn tại!');
+        return showToast('Tên đăng nhập đã tồn tại!', 'error');
       }
 
       const nextNum = state.employees.length + 1;
@@ -1362,34 +2278,32 @@
         name: fullName,
         rate: rate,
         bank: 'Chưa cập nhật',
-        account: 'Chưa cập nhật'
+        bankBin: '',
+        account: 'Chưa cập nhật',
+        qrImage: '',
+        qrRaw: ''
       });
 
-      state.users.push({
-        username,
-        password,
-        role,
-        fullName,
-        empId
-      });
+      state.users.push({ username, password, role, fullName, empId });
 
       document.getElementById('acc-new-fullname').value = '';
       document.getElementById('acc-new-username').value = '';
       document.getElementById('acc-new-password').value = '';
-      await saveState(true);
       renderAll();
-      alert(`Đã tạo tài khoản "${username}" và đồng bộ lên Cloud!`);
+      saveStateInstant(true);
+      showToast(`Đã tạo tài khoản "${username}"!`, 'success');
     }
 
-    async function deleteUserAccount(username) {
+    function deleteUserAccount(username) {
       if (!isAdmin()) return;
       if (username === 'admin1107') {
-        return alert('Không thể xóa tài khoản Admin gốc (admin1107)!');
+        return showToast('Không thể xóa tài khoản Admin gốc!', 'error');
       }
       if (!confirm(`Bạn có chắc chắn muốn xóa tài khoản "${username}"?`)) return;
       state.users = state.users.filter(u => u.username !== username);
-      await saveState(true);
       renderAll();
+      saveStateInstant(true);
+      showToast(`Đã xóa tài khoản "${username}"`, 'warning');
     }
 
     /* ==================== TIỆN ÍCH & ĐỌC ẢNH AI OCR ==================== */
@@ -1399,6 +2313,12 @@
       return `${pad(d.getHours())}:${pad(d.getMinutes())} (${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()})`;
     }
 
+    function formatDateVN(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
+    }
+
     function msToDatetimeLocal(ms) {
       const d = new Date(ms);
       const pad = n => n < 10 ? '0' + n : n;
@@ -1406,7 +2326,7 @@
     }
 
     function formatVND(num) {
-      return Math.round(num).toLocaleString('vi-VN') + ' VNĐ';
+      return Math.round(num || 0).toLocaleString('vi-VN') + ' VNĐ';
     }
 
     function parseTimestampFromOCRText(rawText) {
@@ -1555,12 +2475,12 @@
 
     function switchTab(tabId, btn) {
       if (!isAdmin() && tabId !== 'tab-attendance' && tabId !== 'tab-gamification') {
-        return alert('Tài khoản Nhân viên chỉ có quyền truy cập mục Chấm công và Báo cáo Cuối buổi!');
+        return showToast('Chức năng này chỉ dành cho tài khoản Admin!', 'error');
       }
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(tabId).classList.add('active');
-      btn.classList.add('active');
+      if (btn) btn.classList.add('active');
       renderAll();
     }
 
@@ -1569,24 +2489,39 @@
     }
 
     /* ==================== 1. QUẢN LÝ NHÂN VIÊN ==================== */
-    async function addEmployee() {
+    function addEmployee() {
       if (!isAdmin()) return;
       const name = document.getElementById('new-emp-name').value.trim();
       const rate = parseFloat(document.getElementById('new-emp-rate').value) || 25000;
       const bank = document.getElementById('new-emp-bank').value.trim() || 'Chưa cập nhật';
       const account = document.getElementById('new-emp-acc').value.trim() || 'Chưa cập nhật';
-      if (!name) return alert('Vui lòng nhập họ tên nhân viên!');
+      if (!name) return showToast('Vui lòng nhập họ tên nhân viên!', 'error');
 
-      await pullFromCloud(false);
+      const foundBank = findBankByName(bank);
       const nextNum = state.employees.length + 1;
       const id = 'NV' + (nextNum < 10 ? '0' + nextNum : nextNum) + '_' + Date.now().toString().slice(-2);
-      state.employees.push({ id, name, rate, bank, account });
+
+      state.employees.push({
+        id,
+        name,
+        rate,
+        bank,
+        bankBin: pendingNewEmpQR.bankBin || (foundBank ? foundBank.bin : ''),
+        account,
+        qrImage: pendingNewEmpQR.qrImage || '',
+        qrRaw: pendingNewEmpQR.qrRaw || ''
+      });
 
       document.getElementById('new-emp-name').value = '';
       document.getElementById('new-emp-bank').value = '';
       document.getElementById('new-emp-acc').value = '';
-      await saveState(true);
+      document.getElementById('new-emp-qr-file').value = '';
+      document.getElementById('new-emp-qr-status').textContent = 'Tùy chọn';
+      pendingNewEmpQR = { qrImage: '', qrRaw: '', bankBin: '' };
+
       renderAll();
+      saveStateInstant(true);
+      showToast(`Đã thêm nhân viên ${name}!`, 'success');
     }
 
     function openAddEmployeeModal() {
@@ -1599,15 +2534,29 @@
       if (!isAdmin()) return;
       const emp = state.employees.find(e => e.id === empId);
       if (!emp) return;
+
+      pendingEditEmpQR = { changed: false, qrImage: emp.qrImage || '', qrRaw: emp.qrRaw || '', bankBin: emp.bankBin || '' };
+
       document.getElementById('edit-emp-id').value = emp.id;
       document.getElementById('edit-emp-name').value = emp.name;
       document.getElementById('edit-emp-rate').value = emp.rate;
       document.getElementById('edit-emp-bank').value = emp.bank;
       document.getElementById('edit-emp-acc').value = emp.account;
+      document.getElementById('edit-emp-qr-file').value = '';
+      document.getElementById('edit-emp-qr-status').textContent = emp.qrImage ? 'Đã có ảnh QR lưu sẵn' : 'Chưa tải ảnh QR';
+
+      const previewEl = document.getElementById('edit-emp-qr-preview');
+      if (emp.qrImage) {
+        previewEl.src = emp.qrImage;
+        previewEl.classList.remove('hidden');
+      } else {
+        previewEl.classList.add('hidden');
+      }
+
       document.getElementById('modal-edit-employee').classList.add('active');
     }
 
-    async function saveEditedEmployee() {
+    function saveEditedEmployee() {
       if (!isAdmin()) return;
       const id = document.getElementById('edit-emp-id').value;
       const name = document.getElementById('edit-emp-name').value.trim();
@@ -1616,13 +2565,23 @@
       const account = document.getElementById('edit-emp-acc').value.trim();
       const syncAtt = document.getElementById('edit-emp-sync-att').checked;
 
-      if (!name) return alert('Tên nhân viên không được để trống!');
+      if (!name) return showToast('Tên nhân viên không được để trống!', 'error');
       const emp = state.employees.find(e => e.id === id);
       if (emp) {
+        const foundBank = findBankByName(bank);
         emp.name = name;
         emp.rate = rate;
         emp.bank = bank;
         emp.account = account;
+        emp.bankBin = (pendingEditEmpQR.changed && pendingEditEmpQR.bankBin)
+          ? pendingEditEmpQR.bankBin
+          : (foundBank ? foundBank.bin : (emp.bankBin || ''));
+
+        if (pendingEditEmpQR.changed) {
+          emp.qrImage = pendingEditEmpQR.qrImage;
+          emp.qrRaw = pendingEditEmpQR.qrRaw;
+        }
+
         const linkedUser = state.users.find(u => u.empId === id);
         if (linkedUser) linkedUser.fullName = name;
 
@@ -1632,12 +2591,13 @@
           });
         }
       }
-      await saveState(true);
       closeModal('modal-edit-employee');
       renderAll();
+      saveStateInstant(true);
+      showToast('Đã cập nhật hồ sơ nhân viên!', 'success');
     }
 
-    async function deleteEmployee(empId) {
+    function deleteEmployee(empId) {
       if (!isAdmin()) return;
       const emp = state.employees.find(e => e.id === empId);
       if (!emp) return;
@@ -1645,17 +2605,185 @@
       state.employees = state.employees.filter(e => e.id !== empId);
       state.attendance = state.attendance.filter(a => a.empId !== empId);
       state.evaluations = state.evaluations.filter(ev => ev.empId !== empId);
-      await saveState(true);
       renderAll();
+      saveStateInstant(true);
+      showToast(`Đã xóa nhân viên ${emp.name}`, 'warning');
     }
 
-    /* ==================== 2. CHẤM CÔNG & ĐỒNG BỘ LÊN CLOUD ==================== */
-    async function recordAttendance() {
-      await pullFromCloud(false);
+    /* ==================== THANH TOÁN LƯƠNG TỰ ĐỘNG QUA QR (CHỈ ADMIN) ==================== */
+    function calcEmployeeSalaryForMonth(empId, monthStr) {
+      const [yearFilter, monthFilter] = monthStr ? monthStr.split('-').map(Number) : [null, null];
 
+      const empAtt = state.attendance.filter(a => {
+        const d = new Date(a.checkInTime);
+        const matchMonth = !yearFilter || (d.getFullYear() === yearFilter && (d.getMonth() + 1) === monthFilter);
+        return a.empId === empId && matchMonth;
+      });
+      const empEval = state.evaluations.filter(ev => {
+        const d = new Date(ev.photoTime);
+        const matchMonth = !yearFilter || (d.getFullYear() === yearFilter && (d.getMonth() + 1) === monthFilter);
+        return ev.empId === empId && matchMonth;
+      });
+
+      const totalHours = empAtt.reduce((s, a) => s + a.hours, 0);
+      const baseSalary = empAtt.reduce((s, a) => s + (a.hours * a.rate), 0);
+      const totalReward = empEval.filter(e => e.type === 'reward').reduce((s, e) => s + e.amount, 0);
+      const totalPenalty = empEval.filter(e => e.type === 'penalty').reduce((s, e) => s + e.amount, 0);
+      const netIncome = Math.max(0, Math.round(baseSalary + totalReward - totalPenalty));
+
+      return { count: empAtt.length, totalHours, baseSalary, totalReward, totalPenalty, netIncome };
+    }
+
+    function openQRPayModal(empId) {
+      if (!isAdmin()) return;
+      const emp = state.employees.find(e => e.id === empId);
+      if (!emp) return;
+
+      const selectedMonth = document.getElementById('payroll-month-filter')?.value || getCurrentMonthStr();
+      const bankSelect = document.getElementById('qr-pay-bank-bin');
+      bankSelect.innerHTML = `<option value="">-- Chọn ngân hàng thụ hưởng --</option>` +
+        VIETNAM_BANKS.map(b => `<option value="${b.bin}">${b.name} (${b.short} - ${b.bin})</option>`).join('');
+
+      const senderSelect = document.getElementById('qr-pay-sender-app');
+      senderSelect.innerHTML = PAYER_APPS.map(p => `<option value="${p.appId}">${p.label}</option>`).join('');
+      const savedApp = localStorage.getItem(SENDER_APP_KEY) || 'mb';
+      senderSelect.value = savedApp;
+
+      const resolvedBin = emp.bankBin || (findBankByName(emp.bank)?.bin || '');
+      document.getElementById('qr-pay-emp-id').value = emp.id;
+      document.getElementById('qr-pay-emp-name').value = `${emp.name} (${emp.id})`;
+      bankSelect.value = resolvedBin;
+      document.getElementById('qr-pay-account').value = (emp.account && emp.account !== 'Chưa cập nhật') ? emp.account : '';
+      document.getElementById('qr-pay-month').value = selectedMonth;
+
+      const origBox = document.getElementById('qr-original-uploaded-box');
+      const origImg = document.getElementById('qr-original-uploaded-img');
+      if (emp.qrImage) {
+        origImg.src = emp.qrImage;
+        origBox.classList.remove('hidden');
+      } else {
+        origBox.classList.add('hidden');
+      }
+
+      recalcQRPayForMonth();
+      document.getElementById('modal-qr-pay').classList.add('active');
+    }
+
+    function recalcQRPayForMonth() {
+      if (!isAdmin()) return;
+      const empId = document.getElementById('qr-pay-emp-id').value;
+      const monthStr = document.getElementById('qr-pay-month').value || getCurrentMonthStr();
+      const monthNum = parseInt(monthStr.split('-')[1], 10) || (new Date().getMonth() + 1);
+      const calc = calcEmployeeSalaryForMonth(empId, monthStr);
+
+      document.getElementById('qr-pay-amount').value = calc.netIncome;
+      document.getElementById('qr-pay-desc').value = `EdTech thanh toán lương tháng ${monthNum}`;
+      updateQRPaymentPreview(false);
+    }
+
+    function updateQRPaymentPreview(saveBankChangeToEmp = false) {
+      if (!isAdmin()) return;
+      const empId = document.getElementById('qr-pay-emp-id').value;
+      const emp = state.employees.find(e => e.id === empId);
+      const bin = document.getElementById('qr-pay-bank-bin').value.trim();
+      const account = document.getElementById('qr-pay-account').value.trim().replace(/\s+/g, '');
+      const amount = Math.max(0, Math.round(parseFloat(document.getElementById('qr-pay-amount').value) || 0));
+      const desc = document.getElementById('qr-pay-desc').value.trim();
+      const senderApp = document.getElementById('qr-pay-sender-app').value || 'mb';
+
+      localStorage.setItem(SENDER_APP_KEY, senderApp);
+
+      // Lưu nhanh BIN & STK vào hồ sơ nhân viên nếu Admin cập nhật trực tiếp
+      if (saveBankChangeToEmp && emp) {
+        emp.bankBin = bin;
+        const foundBank = findBankByBin(bin);
+        if (foundBank) emp.bank = foundBank.name;
+        if (account) emp.account = account;
+        saveStateInstant(true);
+        renderAll();
+      }
+
+      const warnEl = document.getElementById('qr-pay-warning');
+      const imgEl = document.getElementById('qr-dynamic-image');
+      const deepLinkBtn = document.getElementById('qr-bank-deeplink-btn');
+      const directImgLink = document.getElementById('qr-image-direct-link');
+      const linkDisplay = document.getElementById('qr-link-display');
+
+      if (!bin || !account) {
+        warnEl.classList.remove('hidden');
+        imgEl.classList.add('hidden');
+        deepLinkBtn.style.pointerEvents = 'none';
+        deepLinkBtn.style.opacity = '0.5';
+        directImgLink.style.pointerEvents = 'none';
+        directImgLink.style.opacity = '0.5';
+        linkDisplay.textContent = 'Chưa đủ thông tin Ngân hàng (BIN) và Số tài khoản.';
+        return;
+      }
+
+      warnEl.classList.add('hidden');
+      imgEl.classList.remove('hidden');
+      deepLinkBtn.style.pointerEvents = 'auto';
+      deepLinkBtn.style.opacity = '1';
+      directImgLink.style.pointerEvents = 'auto';
+      directImgLink.style.opacity = '1';
+
+      const accName = emp ? emp.name : '';
+      const qrImageUrl = `https://img.vietqr.io/image/${encodeURIComponent(bin)}-${encodeURIComponent(account)}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(desc)}&accountName=${encodeURIComponent(accName)}`;
+      // VietQR Official DeepLink dẫn thẳng sang trang chuyển khoản trên App ngân hàng, điền sẵn STK, số tiền & nội dung
+      const bankDeepLink = `https://dl.vietqr.io/pay?app=${encodeURIComponent(senderApp)}&ba=${encodeURIComponent(account)}@${encodeURIComponent(bin)}&am=${amount}&tn=${encodeURIComponent(desc)}`;
+
+      imgEl.src = qrImageUrl;
+      deepLinkBtn.href = bankDeepLink;
+      directImgLink.href = qrImageUrl;
+      linkDisplay.innerHTML = `<strong>Link thanh toán Ngân hàng:</strong><br>${esc(bankDeepLink)}<br><br><strong>Link ảnh QR:</strong><br>${esc(qrImageUrl)}`;
+      linkDisplay.dataset.copyUrl = bankDeepLink;
+    }
+
+    async function copyQRPaymentLink() {
+      const url = document.getElementById('qr-link-display')?.dataset.copyUrl;
+      if (!url) return showToast('Chưa có đường link thanh toán hợp lệ!', 'error');
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Đã copy đường link thanh toán ngân hàng!', 'success');
+      } catch (e) {
+        prompt('Copy đường link thanh toán bên dưới:', url);
+      }
+    }
+
+    function markSalaryAsPaid() {
+      if (!isAdmin()) return;
+      const empId = document.getElementById('qr-pay-emp-id').value;
+      const monthStr = document.getElementById('qr-pay-month').value || getCurrentMonthStr();
+      const amount = Math.round(parseFloat(document.getElementById('qr-pay-amount').value) || 0);
+      const desc = document.getElementById('qr-pay-desc').value.trim();
+
+      const existing = state.salaryPayments.find(p => p.empId === empId && p.month === monthStr);
+      if (existing) {
+        existing.amount = amount;
+        existing.desc = desc;
+        existing.paidAt = Date.now();
+      } else {
+        state.salaryPayments.unshift({
+          id: 'PAY_' + Date.now(),
+          empId,
+          month: monthStr,
+          amount,
+          desc,
+          paidAt: Date.now()
+        });
+      }
+
+      closeModal('modal-qr-pay');
+      renderAll();
+      saveStateInstant(true);
+      showToast(`✓ Đã đánh dấu thanh toán lương tháng ${monthStr}!`, 'success');
+    }
+
+    /* ==================== 2. CHẤM CÔNG TỨC THÌ ==================== */
+    async function recordAttendance() {
       const empId = isAdmin() ? document.getElementById('att-emp-select').value : currentUser.empId;
       const emp = state.employees.find(e => e.id === empId);
-      if (!emp) return alert('Không tìm thấy hồ sơ nhân viên hợp lệ!');
+      if (!emp) return showToast('Không tìm thấy hồ sơ nhân viên hợp lệ!', 'error');
 
       const inFile = document.getElementById('att-checkin-file').files[0];
       const outFile = document.getElementById('att-checkout-file').files[0];
@@ -1663,16 +2791,14 @@
       const manualOut = document.getElementById('att-manual-out').value;
 
       if (!isAdmin() && (!inFile || !outFile)) {
-        return alert('Tài khoản Nhân viên bắt buộc phải tải đủ 2 ảnh Check-in và Check-out từ Gallery để chấm công!');
+        return showToast('Bắt buộc tải đủ 2 ảnh Check-in và Check-out từ Gallery!', 'error');
       }
-
       if (!manualIn || !manualOut) {
-        return alert('Vui lòng tải ảnh lên để hệ thống trích xuất giờ Check-in / Check-out!');
+        return showToast('Vui lòng tải ảnh để trích xuất giờ Check-in / Check-out!', 'error');
       }
 
-      let t1 = new Date(manualIn).getTime();
-      let t2 = new Date(manualOut).getTime();
-
+      const t1 = new Date(manualIn).getTime();
+      const t2 = new Date(manualOut).getTime();
       const checkInTime = Math.min(t1, t2);
       const checkOutTime = Math.max(t1, t2);
 
@@ -1680,30 +2806,31 @@
         const now = new Date();
         const inDate = new Date(checkInTime);
         if (inDate.getMonth() !== now.getMonth() || inDate.getFullYear() !== now.getFullYear()) {
-          return alert(`Bạn chỉ được phép chấm công các ca làm việc trong tháng hiện tại (Tháng ${now.getMonth() + 1}/${now.getFullYear()}). Thời gian đọc từ ảnh đang là Tháng ${inDate.getMonth() + 1}/${inDate.getFullYear()}!`);
+          return showToast(`Chỉ được chấm công trong tháng hiện tại (Tháng ${now.getMonth() + 1}/${now.getFullYear()})!`, 'error');
         }
       }
 
       const diffHours = (checkOutTime - checkInTime) / 3600000;
       if (diffHours <= 0) {
-        return alert('Thời gian Check-in và Check-out đang trùng nhau (0 giờ). Vui lòng kiểm tra lại ảnh!');
+        return showToast('Thời gian Check-in và Check-out đang trùng nhau (0 giờ)!', 'error');
       }
 
       const note = document.getElementById('att-note').value.trim() || 'Chấm công bằng ảnh Gallery';
-
       const defaultInSvg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50" fill="%231A73E8"/><text x="50%" y="55%" fill="white" font-size="10" text-anchor="middle">IN</text></svg>';
       const defaultOutSvg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50" fill="%2312B5CB"/><text x="50%" y="55%" fill="white" font-size="10" text-anchor="middle">OUT</text></svg>';
 
-      const checkInThumb = (await compressImageToDataURL(inFile)) || defaultInSvg;
-      const checkOutThumb = (await compressImageToDataURL(outFile)) || defaultOutSvg;
+      const [cIn, cOut] = await Promise.all([
+        compressImageToDataURL(inFile),
+        compressImageToDataURL(outFile)
+      ]);
 
       state.attendance.unshift({
         id: 'ATT_' + Date.now(),
         empId,
         checkInTime,
         checkOutTime,
-        checkInThumb,
-        checkOutThumb,
+        checkInThumb: cIn || defaultInSvg,
+        checkOutThumb: cOut || defaultOutSvg,
         hours: parseFloat(diffHours.toFixed(2)),
         rate: emp.rate,
         note
@@ -1718,9 +2845,9 @@
       document.getElementById('att-note').value = '';
       updateLiveDurationPreview();
 
-      await saveState(true);
       renderAll();
-      alert('Đã ghi nhận chấm công và đồng bộ lên hệ thống!');
+      saveStateInstant(true);
+      showToast('✓ Đã chấm công thành công — Đang đồng bộ nền!', 'success');
     }
 
     function openEditAttendanceModal(attId) {
@@ -1729,7 +2856,7 @@
       if (!row) return;
 
       const empSelect = document.getElementById('edit-att-emp');
-      empSelect.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name} (${e.id})</option>`).join('');
+      empSelect.innerHTML = state.employees.map(e => `<option value="${esc(e.id)}">${esc(e.name)} (${esc(e.id)})</option>`).join('');
       empSelect.value = row.empId;
 
       document.getElementById('edit-att-id').value = row.id;
@@ -1774,30 +2901,30 @@
       if (newInFile) row.checkInThumb = await compressImageToDataURL(newInFile);
       if (newOutFile) row.checkOutThumb = await compressImageToDataURL(newOutFile);
 
-      await saveState(true);
       closeModal('modal-edit-attendance');
       renderAll();
+      saveStateInstant(true);
+      showToast('Đã cập nhật dòng chấm công!', 'success');
     }
 
-    async function deleteAttendance(attId) {
+    function deleteAttendance(attId) {
       if (!isAdmin()) return;
       if (!confirm('Bạn có chắc chắn muốn xóa dòng chấm công này?')) return;
       state.attendance = state.attendance.filter(a => a.id !== attId);
-      await saveState(true);
       renderAll();
+      saveStateInstant(true);
+      showToast('Đã xóa dòng chấm công!', 'warning');
     }
 
     /* ==================== 3. BÁO CÁO CUỐI BUỔI & THI ĐUA ==================== */
     async function submitEndShiftReport() {
-      await pullFromCloud(false);
-
       const empId = isAdmin() ? document.getElementById('eval-emp-select').value : currentUser.empId;
       const file = document.getElementById('eval-room-photo').files[0];
       const progress = parseInt(document.getElementById('eval-progress').value) || 100;
       const issues = document.getElementById('eval-issues').value.trim() || 'Đã hoàn thành công việc cuối buổi, không có vấn đề phát sinh';
 
       if (!isAdmin() && !file) {
-        return alert('Vui lòng tải lên Ảnh chụp Toàn phòng cuối buổi từ Gallery để gửi báo cáo!');
+        return showToast('Vui lòng tải lên Ảnh chụp Toàn phòng cuối buổi!', 'error');
       }
 
       const type = isAdmin() ? document.getElementById('eval-type').value : 'pending';
@@ -1820,9 +2947,10 @@
       document.getElementById('eval-room-photo').value = '';
       document.getElementById('room-meta-preview').textContent = 'Chưa chọn ảnh';
       document.getElementById('eval-issues').value = '';
-      await saveState(true);
+
       renderAll();
-      alert('Đã gửi Báo cáo Cuối buổi thành công và đồng bộ lên hệ thống!');
+      saveStateInstant(true);
+      showToast('✓ Đã gửi Báo cáo Cuối buổi thành công!', 'success');
     }
 
     function openGradeEvaluationModal(evId) {
@@ -1838,7 +2966,7 @@
       document.getElementById('modal-grade-eval').classList.add('active');
     }
 
-    async function saveGradedEvaluation() {
+    function saveGradedEvaluation() {
       if (!isAdmin()) return;
       const evId = document.getElementById('grade-eval-id').value;
       const ev = state.evaluations.find(item => item.id === evId);
@@ -1849,36 +2977,280 @@
       ev.type = document.getElementById('grade-eval-type').value;
       ev.amount = ev.type === 'pending' ? 0 : (parseFloat(document.getElementById('grade-eval-amount').value) || 0);
 
-      await saveState(true);
       closeModal('modal-grade-eval');
       renderAll();
+      saveStateInstant(true);
+      showToast('Đã lưu quyết định Thưởng / Phạt!', 'success');
     }
 
-    async function deleteEvaluation(evId) {
+    function deleteEvaluation(evId) {
       if (!isAdmin()) return;
       if (!confirm('Xóa bản ghi báo cáo cuối buổi này?')) return;
       state.evaluations = state.evaluations.filter(ev => ev.id !== evId);
-      await saveState(true);
       renderAll();
+      saveStateInstant(true);
+      showToast('Đã xóa bản ghi báo cáo!', 'warning');
     }
 
-    /* ==================== 4. XUẤT FILE SHEET ==================== */
-    function handleExportSheetAction() {
-      if (isAdmin()) {
-        exportMonthlySheet();
-      } else {
-        exportPersonalMonthlySheet();
+    /* ==================== 4 (MỚI - CHỈ ADMIN). DOANH THU THÁNG & TIN TỨC NGÀY ==================== */
+    function addDailyRevenue() {
+      if (!isAdmin()) return;
+      const date = document.getElementById('rev-date').value || getTodayDateStr();
+      const category = document.getElementById('rev-category').value.trim() || 'Doanh thu trong ngày';
+      const amount = parseFloat(document.getElementById('rev-amount').value) || 0;
+      const expense = parseFloat(document.getElementById('rev-expense').value) || 0;
+      const news = document.getElementById('rev-news').value.trim() || 'Không có ghi chú thêm';
+
+      if (amount <= 0 && expense <= 0 && !document.getElementById('rev-news').value.trim()) {
+        return showToast('Vui lòng nhập Doanh thu hoặc Tin tức cập nhật ngày!', 'error');
       }
+
+      state.revenues.unshift({
+        id: 'REV_' + Date.now(),
+        date,
+        category,
+        amount,
+        expense,
+        news,
+        createdAt: Date.now()
+      });
+
+      // Tự chuyển bộ lọc sang tháng của ngày vừa nhập
+      const revMonthFilter = document.getElementById('rev-month-filter');
+      if (revMonthFilter) revMonthFilter.value = date.slice(0, 7);
+
+      document.getElementById('rev-category').value = '';
+      document.getElementById('rev-amount').value = '';
+      document.getElementById('rev-expense').value = '0';
+      document.getElementById('rev-news').value = '';
+
+      renderAll();
+      saveStateInstant(true);
+      showToast(`✓ Đã cập nhật Doanh thu & Tin tức ngày ${formatDateVN(date)}!`, 'success');
+    }
+
+    function openEditRevenueModal(revId) {
+      if (!isAdmin()) return;
+      const item = state.revenues.find(r => r.id === revId);
+      if (!item) return;
+      document.getElementById('edit-rev-id').value = item.id;
+      document.getElementById('edit-rev-date').value = item.date;
+      document.getElementById('edit-rev-category').value = item.category;
+      document.getElementById('edit-rev-amount').value = item.amount;
+      document.getElementById('edit-rev-expense').value = item.expense || 0;
+      document.getElementById('edit-rev-news').value = item.news || '';
+      document.getElementById('modal-edit-revenue').classList.add('active');
+    }
+
+    function saveEditedRevenue() {
+      if (!isAdmin()) return;
+      const revId = document.getElementById('edit-rev-id').value;
+      const item = state.revenues.find(r => r.id === revId);
+      if (!item) return;
+
+      item.date = document.getElementById('edit-rev-date').value;
+      item.category = document.getElementById('edit-rev-category').value.trim();
+      item.amount = parseFloat(document.getElementById('edit-rev-amount').value) || 0;
+      item.expense = parseFloat(document.getElementById('edit-rev-expense').value) || 0;
+      item.news = document.getElementById('edit-rev-news').value.trim();
+
+      closeModal('modal-edit-revenue');
+      renderAll();
+      saveStateInstant(true);
+      showToast('Đã cập nhật bản ghi doanh thu!', 'success');
+    }
+
+    function deleteRevenue(revId) {
+      if (!isAdmin()) return;
+      if (!confirm('Xóa dòng doanh thu ngày này?')) return;
+      state.revenues = state.revenues.filter(r => r.id !== revId);
+      renderAll();
+      saveStateInstant(true);
+      showToast('Đã xóa dòng doanh thu!', 'warning');
+    }
+
+    function exportRevenueMonthlyCSV() {
+      if (!isAdmin()) return;
+      const monthVal = document.getElementById('rev-month-filter')?.value || getCurrentMonthStr();
+      const rows = state.revenues
+        .filter(r => r.date && r.date.startsWith(monthVal))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const totalRev = rows.reduce((s, r) => s + (r.amount || 0), 0);
+      const totalExp = rows.reduce((s, r) => s + (r.expense || 0), 0);
+
+      let csv = [
+        [`QUẢN LÝ NHÂN SỰ EDTECH CENTRE - BÁO CÁO DOANH THU THÁNG ${monthVal}`],
+        [`Ngày xuất: ${formatDateTime(Date.now())}`],
+        [],
+        ['Ngày', 'Nguồn thu / Hạng mục', 'Doanh thu (VNĐ)', 'Chi phí ngày (VNĐ)', 'Thu ròng (VNĐ)', 'Tin tức & Ghi chú ngày']
+      ];
+      rows.forEach(r => {
+        csv.push([formatDateVN(r.date), r.category, Math.round(r.amount), Math.round(r.expense || 0), Math.round(r.amount - (r.expense || 0)), r.news]);
+      });
+      csv.push([]);
+      csv.push(['TỔNG CỘNG THÁNG', `${rows.length} bản ghi`, Math.round(totalRev), Math.round(totalExp), Math.round(totalRev - totalExp), '']);
+      downloadCSV(csv, `EdTech_Centre_Doanh_Thu_Thang_${monthVal}.csv`);
+    }
+
+    /* ==================== 5 (MỚI - CHỈ ADMIN). ĐỒ NHẬP VỀ & TIÊU THỤ ĐỢT GÓI ==================== */
+    function addInventoryImport() {
+      if (!isAdmin()) return;
+      const date = document.getElementById('inv-in-date').value || getTodayDateStr();
+      const batch = document.getElementById('inv-in-batch').value.trim() || `Nhập ngày ${formatDateVN(date)}`;
+      const itemName = document.getElementById('inv-in-item').value.trim();
+      const unit = document.getElementById('inv-in-unit').value.trim() || 'cái';
+      const qty = parseFloat(document.getElementById('inv-in-qty').value) || 0;
+      const unitPrice = parseFloat(document.getElementById('inv-in-price').value) || 0;
+      const note = document.getElementById('inv-in-note').value.trim() || '';
+
+      if (!itemName || qty <= 0) {
+        return showToast('Vui lòng nhập Tên đồ nhập về và Số lượng lớn hơn 0!', 'error');
+      }
+
+      state.inventoryImports.unshift({
+        id: 'IMP_' + Date.now(),
+        date,
+        batch,
+        itemName,
+        unit,
+        qty,
+        unitPrice,
+        totalCost: Math.round(qty * unitPrice),
+        note
+      });
+
+      document.getElementById('inv-in-item').value = '';
+      document.getElementById('inv-in-qty').value = '';
+      document.getElementById('inv-in-price').value = '0';
+      document.getElementById('inv-in-note').value = '';
+
+      renderAll();
+      saveStateInstant(true);
+      showToast(`✓ Đã nhập ${qty} ${unit} "${itemName}" vào kho!`, 'success');
+    }
+
+    function addPackingConsumption() {
+      if (!isAdmin()) return;
+      const date = document.getElementById('inv-out-date').value || getTodayDateStr();
+      const batch = document.getElementById('inv-out-batch').value.trim() || `Đợt gói ${formatDateVN(date)}`;
+      const itemName = document.getElementById('inv-out-item').value.trim();
+      const qty = parseFloat(document.getElementById('inv-out-qty').value) || 0;
+      const packsCount = parseInt(document.getElementById('inv-out-packs').value, 10) || 0;
+      const note = document.getElementById('inv-out-note').value.trim() || '';
+
+      if (!itemName || qty <= 0) {
+        return showToast('Vui lòng chọn Mặt hàng và nhập Số lượng tiêu thụ lớn hơn 0!', 'error');
+      }
+
+      state.packingConsumptions.unshift({
+        id: 'CON_' + Date.now(),
+        date,
+        batch,
+        itemName,
+        qty,
+        packsCount,
+        note
+      });
+
+      document.getElementById('inv-out-item').value = '';
+      document.getElementById('inv-out-qty').value = '';
+      document.getElementById('inv-out-note').value = '';
+
+      renderAll();
+      saveStateInstant(true);
+      showToast(`✓ Đã ghi nhận tiêu thụ ${qty} "${itemName}" cho ${batch}!`, 'success');
+    }
+
+    function deleteInventoryImport(id) {
+      if (!isAdmin()) return;
+      if (!confirm('Xóa phiếu nhập hàng này?')) return;
+      state.inventoryImports = state.inventoryImports.filter(x => x.id !== id);
+      renderAll();
+      saveStateInstant(true);
+      showToast('Đã xóa phiếu nhập!', 'warning');
+    }
+
+    function deletePackingConsumption(id) {
+      if (!isAdmin()) return;
+      if (!confirm('Xóa bản ghi tiêu thụ đợt gói này?')) return;
+      state.packingConsumptions = state.packingConsumptions.filter(x => x.id !== id);
+      renderAll();
+      saveStateInstant(true);
+      showToast('Đã xóa bản ghi tiêu thụ!', 'warning');
+    }
+
+    function buildInventorySummary() {
+      const map = new Map();
+      const keyOf = name => normalizeText(name);
+
+      state.inventoryImports.forEach(imp => {
+        const k = keyOf(imp.itemName);
+        if (!map.has(k)) {
+          map.set(k, { name: imp.itemName, unit: imp.unit || 'cái', imported: 0, consumed: 0, totalCost: 0 });
+        }
+        const entry = map.get(k);
+        entry.imported += Number(imp.qty || 0);
+        entry.totalCost += Number(imp.totalCost || 0);
+        if (imp.unit) entry.unit = imp.unit;
+      });
+
+      state.packingConsumptions.forEach(con => {
+        const k = keyOf(con.itemName);
+        if (!map.has(k)) {
+          map.set(k, { name: con.itemName, unit: 'cái', imported: 0, consumed: 0, totalCost: 0 });
+        }
+        const entry = map.get(k);
+        entry.consumed += Number(con.qty || 0);
+      });
+
+      return Array.from(map.values()).map(item => ({
+        ...item,
+        remaining: parseFloat((item.imported - item.consumed).toFixed(2))
+      }));
+    }
+
+    function exportInventoryCSV() {
+      if (!isAdmin()) return;
+      const summary = buildInventorySummary();
+      let csv = [
+        ['QUẢN LÝ NHÂN SỰ EDTECH CENTRE - BÁO CÁO ĐỒ NHẬP VỀ & TIÊU THỤ ĐỢT GÓI'],
+        [`Ngày xuất: ${formatDateTime(Date.now())}`],
+        [],
+        ['TỔNG HỢP TỒN KHO'],
+        ['Tên Mặt hàng', 'Đơn vị', 'Tổng Nhập', 'Tổng Tiêu thụ', 'Tồn kho Hiện tại', 'Tổng Chi phí Nhập (VNĐ)']
+      ];
+      summary.forEach(s => {
+        csv.push([s.name, s.unit, s.imported, s.consumed, s.remaining, Math.round(s.totalCost)]);
+      });
+
+      csv.push([], ['CHI TIẾT NHẬP HÀNG VỀ'], ['Ngày', 'Đợt nhập', 'Mặt hàng', 'Đơn vị', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Ghi chú']);
+      state.inventoryImports.forEach(i => {
+        csv.push([formatDateVN(i.date), i.batch, i.itemName, i.unit, i.qty, Math.round(i.unitPrice), Math.round(i.totalCost), i.note]);
+      });
+
+      csv.push([], ['CHI TIẾT TIÊU THỤ SAU ĐỢT GÓI'], ['Ngày', 'Đợt gói', 'Mặt hàng', 'Số lượng tiêu thụ', 'Thành phẩm gói được', 'Ghi chú']);
+      state.packingConsumptions.forEach(c => {
+        csv.push([formatDateVN(c.date), c.batch, c.itemName, c.qty, c.packsCount, c.note]);
+      });
+
+      downloadCSV(csv, `EdTech_Centre_Kho_Dot_Goi_${getTodayDateStr()}.csv`);
+    }
+
+    /* ==================== XUẤT FILE SHEET ==================== */
+    function handleExportSheetAction() {
+      if (isAdmin()) exportMonthlySheet();
+      else exportPersonalMonthlySheet();
     }
 
     function exportPersonalMonthlySheet() {
       if (!currentUser || !currentUser.empId) {
-        return alert('Tài khoản của bạn chưa gắn với mã nhân viên!');
+        return showToast('Tài khoản của bạn chưa gắn với mã nhân viên!', 'error');
       }
       const emp = state.employees.find(e => e.id === currentUser.empId);
       if (!emp) return;
 
-      const monthVal = document.getElementById('staff-month-filter')?.value || '2026-11';
+      const monthVal = document.getElementById('staff-month-filter')?.value || getCurrentMonthStr();
       const [yearFilter, monthFilter] = monthVal.split('-').map(Number);
 
       const myAtt = state.attendance.filter(a => {
@@ -1889,111 +3261,58 @@
       const totalHours = myAtt.reduce((s, a) => s + a.hours, 0);
       const totalPay = myAtt.reduce((s, a) => s + (a.hours * a.rate), 0);
 
-      let csvRows = [];
-      csvRows.push([`QUẢN LÝ NHÂN SỰ EDTECH CENTRE - BẢNG CHẤM CÔNG CÁ NHÂN (${monthVal})`]);
-      csvRows.push([`Họ và Tên: ${emp.name}`, `Mã NV: ${emp.id}`, `Ngân hàng: ${emp.bank} (${emp.account})`]);
-      csvRows.push([`Ngày xuất file: ${formatDateTime(Date.now())}`]);
-      csvRows.push([]);
-      csvRows.push(['STT', 'Mã Chấm công', 'Giờ Check-in', 'Giờ Check-out', 'Số Giờ làm', 'Lương/Giờ (VNĐ)', 'Thành tiền (VNĐ)', 'Ghi chú']);
+      let csvRows = [
+        [`QUẢN LÝ NHÂN SỰ EDTECH CENTRE - BẢNG CHẤM CÔNG CÁ NHÂN (${monthVal})`],
+        [`Họ và Tên: ${emp.name}`, `Mã NV: ${emp.id}`, `Ngân hàng: ${emp.bank} (${emp.account})`],
+        [`Ngày xuất file: ${formatDateTime(Date.now())}`],
+        [],
+        ['STT', 'Mã Chấm công', 'Giờ Check-in', 'Giờ Check-out', 'Số Giờ làm', 'Lương/Giờ (VNĐ)', 'Thành tiền (VNĐ)', 'Ghi chú']
+      ];
 
       myAtt.forEach((a, idx) => {
         csvRows.push([
-          idx + 1,
-          a.id,
-          formatDateTime(a.checkInTime),
-          formatDateTime(a.checkOutTime),
-          a.hours.toFixed(2),
-          Math.round(a.rate),
-          Math.round(a.hours * a.rate),
-          a.note
+          idx + 1, a.id, formatDateTime(a.checkInTime), formatDateTime(a.checkOutTime),
+          a.hours.toFixed(2), Math.round(a.rate), Math.round(a.hours * a.rate), a.note
         ]);
       });
 
-      csvRows.push([]);
-      csvRows.push(['TỔNG CỘNG THÁNG', `${myAtt.length} ca`, '', '', totalHours.toFixed(2), '', Math.round(totalPay), '']);
-
+      csvRows.push([], ['TỔNG CỘNG THÁNG', `${myAtt.length} ca`, '', '', totalHours.toFixed(2), '', Math.round(totalPay), '']);
       downloadCSV(csvRows, `EdTech_Centre_Cham_Cong_${emp.name.replace(/\s+/g, '_')}_${monthVal}.csv`);
     }
 
     function exportMonthlySheet() {
       if (!isAdmin()) return exportPersonalMonthlySheet();
 
-      const monthVal = document.getElementById('export-month-picker')?.value || document.getElementById('staff-month-filter')?.value || '2026-11';
-      const [yearFilter, monthFilter] = monthVal.split('-').map(Number);
-
-      let csvRows = [];
-      csvRows.push([`QUẢN LÝ NHÂN SỰ EDTECH CENTRE - BẢNG TỔNG HỢP LƯƠNG & CHẤM CÔNG (${monthVal})`]);
-      csvRows.push([`Ngày xuất báo cáo: ${formatDateTime(Date.now())}`]);
-      csvRows.push([]);
-      csvRows.push([
-        'Mã NV',
-        'Họ và Tên Nhân viên',
-        'Ngân hàng',
-        'Số Tài khoản',
-        'Số Ca Làm việc',
-        'Tổng Giờ công',
-        'Lương Cố định/Giờ (VNĐ)',
-        'Lương Cơ bản (VNĐ)',
-        'Tổng Thưởng (VNĐ)',
-        'Tổng Phạt (VNĐ)',
-        'Thực Lĩnh Cuối Tháng (VNĐ)'
-      ]);
+      const monthVal = document.getElementById('export-month-picker')?.value || document.getElementById('staff-month-filter')?.value || getCurrentMonthStr();
+      let csvRows = [
+        [`QUẢN LÝ NHÂN SỰ EDTECH CENTRE - BẢNG TỔNG HỢP LƯƠNG & CHẤM CÔNG (${monthVal})`],
+        [`Ngày xuất báo cáo: ${formatDateTime(Date.now())}`],
+        [],
+        ['Mã NV', 'Họ và Tên Nhân viên', 'Ngân hàng', 'Số Tài khoản', 'Số Ca Làm việc', 'Tổng Giờ công', 'Lương Cố định/Giờ (VNĐ)', 'Lương Cơ bản (VNĐ)', 'Tổng Thưởng (VNĐ)', 'Tổng Phạt (VNĐ)', 'Thực Lĩnh Cuối Tháng (VNĐ)']
+      ];
 
       let grandTotalHours = 0;
       let grandTotalNet = 0;
 
       state.employees.forEach(emp => {
-        const empAtt = state.attendance.filter(a => {
-          const d = new Date(a.checkInTime);
-          return a.empId === emp.id && (!yearFilter || (d.getFullYear() === yearFilter && (d.getMonth() + 1) === monthFilter));
-        });
-        const empEval = state.evaluations.filter(ev => {
-          const d = new Date(ev.photoTime);
-          return ev.empId === emp.id && (!yearFilter || (d.getFullYear() === yearFilter && (d.getMonth() + 1) === monthFilter));
-        });
-
-        const totalHours = empAtt.reduce((s, a) => s + a.hours, 0);
-        const basePay = empAtt.reduce((s, a) => s + (a.hours * a.rate), 0);
-        const reward = empEval.filter(e => e.type === 'reward').reduce((s, e) => s + e.amount, 0);
-        const penalty = empEval.filter(e => e.type === 'penalty').reduce((s, e) => s + e.amount, 0);
-        const netPay = basePay + reward - penalty;
-
-        grandTotalHours += totalHours;
-        grandTotalNet += netPay;
+        const c = calcEmployeeSalaryForMonth(emp.id, monthVal);
+        grandTotalHours += c.totalHours;
+        grandTotalNet += c.netIncome;
 
         csvRows.push([
-          emp.id,
-          emp.name,
-          emp.bank,
-          `'${emp.account}`,
-          empAtt.length,
-          totalHours.toFixed(2),
-          Math.round(emp.rate),
-          Math.round(basePay),
-          Math.round(reward),
-          Math.round(penalty),
-          Math.round(netPay)
+          emp.id, emp.name, emp.bank, `'${emp.account}`, c.count, c.totalHours.toFixed(2),
+          Math.round(emp.rate), Math.round(c.baseSalary), Math.round(c.totalReward), Math.round(c.totalPenalty), Math.round(c.netIncome)
         ]);
       });
 
-      csvRows.push([]);
-      csvRows.push(['TỔNG CỘNG TOÀN HỆ THỐNG', '', '', '', '', grandTotalHours.toFixed(2), '', '', '', '', Math.round(grandTotalNet)]);
-      csvRows.push([]);
-      csvRows.push(['CHI TIẾT NHẬT KÝ CHẤM CÔNG TRONG THÁNG']);
-      csvRows.push(['Mã Chấm công', 'Mã NV', 'Tên Nhân viên', 'Giờ Check-in', 'Giờ Check-out', 'Số Giờ làm', 'Đơn giá/Giờ', 'Thành tiền (VNĐ)', 'Ghi chú']);
+      csvRows.push([], ['TỔNG CỘNG TOÀN HỆ THỐNG', '', '', '', '', grandTotalHours.toFixed(2), '', '', '', '', Math.round(grandTotalNet)]);
+      csvRows.push([], ['CHI TIẾT NHẬT KÝ CHẤM CÔNG'], ['Mã Chấm công', 'Mã NV', 'Tên Nhân viên', 'Giờ Check-in', 'Giờ Check-out', 'Số Giờ làm', 'Đơn giá/Giờ', 'Thành tiền (VNĐ)', 'Ghi chú']);
 
       state.attendance.forEach(a => {
         const emp = state.employees.find(e => e.id === a.empId) || { name: 'Không xác định' };
         csvRows.push([
-          a.id,
-          a.empId,
-          emp.name,
-          formatDateTime(a.checkInTime),
-          formatDateTime(a.checkOutTime),
-          a.hours.toFixed(2),
-          Math.round(a.rate),
-          Math.round(a.hours * a.rate),
-          a.note
+          a.id, a.empId, emp.name, formatDateTime(a.checkInTime), formatDateTime(a.checkOutTime),
+          a.hours.toFixed(2), Math.round(a.rate), Math.round(a.hours * a.rate), a.note
         ]);
       });
 
@@ -2008,25 +3327,15 @@
       state.attendance.forEach(a => {
         const emp = state.employees.find(e => e.id === a.empId) || { name: 'Không xác định' };
         csvRows.push([
-          a.id,
-          a.empId,
-          emp.name,
-          formatDateTime(a.checkInTime),
-          formatDateTime(a.checkOutTime),
-          a.hours.toFixed(2),
-          Math.round(a.rate),
-          Math.round(a.hours * a.rate),
-          a.note
+          a.id, a.empId, emp.name, formatDateTime(a.checkInTime), formatDateTime(a.checkOutTime),
+          a.hours.toFixed(2), Math.round(a.rate), Math.round(a.hours * a.rate), a.note
         ]);
       });
-      downloadCSV(csvRows, `EdTech_Centre_Chi_Tiet_Cham_Cong_${new Date().toISOString().slice(0, 10)}.csv`);
+      downloadCSV(csvRows, `EdTech_Centre_Chi_Tiet_Cham_Cong_${getTodayDateStr()}.csv`);
     }
 
     function downloadCSV(rows, filename) {
-      const escapeCell = cell => {
-        const str = String(cell ?? '').replace(/"/g, '""');
-        return `"${str}"`;
-      };
+      const escapeCell = cell => `"${String(cell ?? '').replace(/"/g, '""')}"`;
       const csvContent = '\uFEFF' + rows.map(r => r.map(escapeCell).join(',')).join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -2048,9 +3357,8 @@
       const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const dateStr = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `EdTech_Centre_HRM_Backup_${dateStr}.json`;
+      a.download = `EdTech_Centre_HRM_Backup_${getTodayDateStr()}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -2060,20 +3368,20 @@
       const file = input.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = async e => {
+      reader.onload = e => {
         try {
           const parsed = JSON.parse(e.target.result);
           const restoredState = parsed.data || parsed;
           if (!restoredState.employees || !restoredState.attendance) {
-            return alert('File JSON không đúng định dạng Backup của hệ thống!');
+            return showToast('File JSON không đúng định dạng Backup!', 'error');
           }
           state = restoredState;
-          ensureRootAdmin(state);
-          await saveState(true);
+          ensureDataSchema(state);
           renderAll();
-          alert('Đã khôi phục dữ liệu và đồng bộ lên Cloud thành công!');
+          saveStateInstant(true);
+          showToast('Đã khôi phục dữ liệu và đồng bộ Cloud!', 'success');
         } catch (err) {
-          alert('Lỗi đọc file Backup: ' + err.message);
+          showToast('Lỗi đọc file Backup: ' + err.message, 'error');
         }
       };
       reader.readAsText(file);
@@ -2085,27 +3393,27 @@
       document.getElementById('modal-drive-backup').classList.add('active');
     }
 
-    async function saveCloudUrlFromTab() {
+    function saveCloudUrlFromTab() {
       if (!isAdmin()) return;
       const url = document.getElementById('tab-cloud-url-input').value.trim();
       state.driveWebhookUrl = url;
-      await saveState(true);
-      alert('Đã lưu đường dẫn Cloud Sync và đồng bộ dữ liệu!');
+      saveStateInstant(true);
+      showToast('Đã lưu đường dẫn Cloud Sync & kích hoạt đồng bộ!', 'success');
     }
 
-    async function uploadBackupToGoogleDrive() {
+    function uploadBackupToGoogleDrive() {
       if (!isAdmin()) return;
       const webhookUrl = document.getElementById('drive-webhook-url').value.trim();
       state.driveWebhookUrl = webhookUrl;
       const tabInput = document.getElementById('tab-cloud-url-input');
       if (tabInput) tabInput.value = webhookUrl;
 
-      await saveState(true);
       closeModal('modal-drive-backup');
-      alert('Đã lưu cấu hình Cloud và đẩy toàn bộ dữ liệu lên Google Drive!');
+      saveStateInstant(true);
+      showToast('Đã lưu cấu hình & đẩy toàn bộ dữ liệu lên Cloud!', 'success');
     }
 
-    /* ==================== RENDER GIAO DIỆN ==================== */
+    /* ==================== RENDER TOÀN BỘ GIAO DIỆN ==================== */
     function renderAll() {
       if (!currentUser) return;
 
@@ -2117,21 +3425,21 @@
 
       if (isAdmin()) {
         const currentAttVal = attSelect.value;
-        attSelect.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name} (${e.id})</option>`).join('');
+        attSelect.innerHTML = state.employees.map(e => `<option value="${esc(e.id)}">${esc(e.name)} (${esc(e.id)})</option>`).join('');
         if (currentAttVal && state.employees.some(e => e.id === currentAttVal)) attSelect.value = currentAttVal;
         attSelect.disabled = false;
 
         if (evalSelect) {
           const currentEvalVal = evalSelect.value;
-          evalSelect.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name} (${e.id})</option>`).join('');
+          evalSelect.innerHTML = state.employees.map(e => `<option value="${esc(e.id)}">${esc(e.name)} (${esc(e.id)})</option>`).join('');
           if (currentEvalVal && state.employees.some(e => e.id === currentEvalVal)) evalSelect.value = currentEvalVal;
           evalSelect.disabled = false;
         }
       } else {
         const myEmp = state.employees.find(e => e.id === currentUser.empId);
         const optionHtml = myEmp
-          ? `<option value="${myEmp.id}">${myEmp.name} (${myEmp.id})</option>`
-          : `<option value="">${currentUser.fullName}</option>`;
+          ? `<option value="${esc(myEmp.id)}">${esc(myEmp.name)} (${esc(myEmp.id)})</option>`
+          : `<option value="">${esc(currentUser.fullName)}</option>`;
         attSelect.innerHTML = optionHtml;
         attSelect.disabled = true;
 
@@ -2141,6 +3449,7 @@
         }
       }
 
+      // 1. Bảng Chấm công
       const visibleAttendance = state.attendance.filter(row => {
         const matchMonth = !yearFilter || (new Date(row.checkInTime).getFullYear() === yearFilter && (new Date(row.checkInTime).getMonth() + 1) === monthFilter);
         if (isAdmin()) return matchMonth;
@@ -2154,15 +3463,15 @@
         const actionTd = isAdmin() ? `
           <td>
             <div class="action-group">
-              <button class="btn btn-warning btn-sm" onclick="openEditAttendanceModal('${row.id}')">✎ Sửa</button>
-              <button class="btn btn-danger btn-sm" onclick="deleteAttendance('${row.id}')">✕ Xóa</button>
+              <button class="btn btn-warning btn-sm" onclick="openEditAttendanceModal('${esc(row.id)}')">✎ Sửa</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteAttendance('${esc(row.id)}')">✕ Xóa</button>
             </div>
           </td>
         ` : '';
 
         return `
           <tr>
-            <td><strong>${emp.name}</strong><br><span style="color:var(--text-secondary);font-size:11px;">Mã: ${row.empId}</span></td>
+            <td><strong>${esc(emp.name)}</strong><br><span style="color:var(--text-secondary);font-size:11px;">Mã: ${esc(row.empId)}</span></td>
             <td>
               <div class="thumb-box">
                 <img src="${row.checkInThumb}" class="thumb-img" alt="Check-in">
@@ -2184,39 +3493,33 @@
             <td><strong style="color:var(--tech-blue); font-size:14px;">${row.hours.toFixed(2)} giờ</strong></td>
             <td>${formatVND(row.rate)}/h</td>
             <td><strong style="color:var(--tech-mint);">${formatVND(totalMoney)}</strong></td>
-            <td>${row.note}</td>
+            <td>${esc(row.note)}</td>
             ${actionTd}
           </tr>
         `;
-      }).join('');
+      }).join('') || `<tr><td colspan="8" style="text-align:center; color:var(--text-secondary); padding:20px;">Chưa có dữ liệu chấm công trong tháng này.</td></tr>`;
 
-      const visibleEvaluations = state.evaluations.filter(ev => {
-        if (isAdmin()) return true;
-        return ev.empId === currentUser.empId;
-      });
-
+      // 2. Bảng Báo cáo Cuối buổi
+      const visibleEvaluations = state.evaluations.filter(ev => isAdmin() ? true : ev.empId === currentUser.empId);
       const evalBody = document.getElementById('eval-table-body');
       evalBody.innerHTML = visibleEvaluations.map(ev => {
         const emp = state.employees.find(e => e.id === ev.empId) || { name: 'Không xác định' };
         let badgeHtml = `<span class="badge badge-pending">⏳ Đã gửi báo cáo (Chờ duyệt)</span>`;
-        if (ev.type === 'reward') {
-          badgeHtml = `<span class="badge badge-reward">Thưởng +${formatVND(ev.amount)}</span>`;
-        } else if (ev.type === 'penalty') {
-          badgeHtml = `<span class="badge badge-penalty">Phạt -${formatVND(ev.amount)}</span>`;
-        }
+        if (ev.type === 'reward') badgeHtml = `<span class="badge badge-reward">Thưởng +${formatVND(ev.amount)}</span>`;
+        else if (ev.type === 'penalty') badgeHtml = `<span class="badge badge-penalty">Phạt -${formatVND(ev.amount)}</span>`;
 
         const evalActionTd = isAdmin() ? `
           <td>
             <div class="action-group">
-              <button class="btn btn-warning btn-sm" onclick="openGradeEvaluationModal('${ev.id}')">⚖ Chấm Thưởng/Phạt</button>
-              <button class="btn btn-danger btn-sm" onclick="deleteEvaluation('${ev.id}')">✕ Xóa</button>
+              <button class="btn btn-warning btn-sm" onclick="openGradeEvaluationModal('${esc(ev.id)}')">⚖ Chấm Thưởng/Phạt</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteEvaluation('${esc(ev.id)}')">✕ Xóa</button>
             </div>
           </td>
         ` : '';
 
         return `
           <tr>
-            <td><strong>${emp.name}</strong><br><span style="color:var(--text-secondary);font-size:11px;">Mã: ${ev.empId}</span></td>
+            <td><strong>${esc(emp.name)}</strong><br><span style="color:var(--text-secondary);font-size:11px;">Mã: ${esc(ev.empId)}</span></td>
             <td>
               <div class="thumb-box">
                 <img src="${ev.photoThumb}" class="thumb-img" alt="Room">
@@ -2224,61 +3527,81 @@
               </div>
             </td>
             <td><strong>${ev.progress}%</strong> hoàn thành</td>
-            <td>${ev.issues}</td>
+            <td>${esc(ev.issues)}</td>
             <td>${badgeHtml}</td>
             ${evalActionTd}
           </tr>
         `;
-      }).join('');
+      }).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--text-secondary); padding:20px;">Chưa có báo cáo cuối buổi nào.</td></tr>`;
 
       if (isAdmin()) {
+        // 3. Bảng Nhân sự & Thanh toán QR (Admin)
+        const payrollMonth = document.getElementById('payroll-month-filter')?.value || getCurrentMonthStr();
         let systemTotalHours = 0;
         let systemTotalPayroll = 0;
 
         const empBody = document.getElementById('employee-table-body');
         empBody.innerHTML = state.employees.map(emp => {
-          const empAtt = state.attendance.filter(a => a.empId === emp.id);
-          const totalHours = empAtt.reduce((sum, a) => sum + a.hours, 0);
-          const baseSalary = empAtt.reduce((sum, a) => sum + (a.hours * a.rate), 0);
+          const calc = calcEmployeeSalaryForMonth(emp.id, payrollMonth);
+          systemTotalHours += calc.totalHours;
+          systemTotalPayroll += calc.netIncome;
 
-          const empEval = state.evaluations.filter(ev => ev.empId === emp.id);
-          const totalReward = empEval.filter(ev => ev.type === 'reward').reduce((s, ev) => s + ev.amount, 0);
-          const totalPenalty = empEval.filter(ev => ev.type === 'penalty').reduce((s, ev) => s + ev.amount, 0);
+          const paidRecord = state.salaryPayments.find(p => p.empId === emp.id && p.month === payrollMonth);
+          const paidBadge = paidRecord
+            ? `<span class="badge badge-reward">✓ Đã trả (${formatDateTime(paidRecord.paidAt)})</span>`
+            : `<span class="badge badge-pending">Chưa thanh toán</span>`;
 
-          const netIncome = baseSalary + totalReward - totalPenalty;
-          systemTotalHours += totalHours;
-          systemTotalPayroll += netIncome;
+          const qrCellHtml = emp.qrImage
+            ? `<div class="thumb-box">
+                 <img src="${emp.qrImage}" class="qr-mini-thumb" title="Bấm để mở Thanh toán QR" onclick="openQRPayModal('${esc(emp.id)}')">
+                 <div>
+                   <strong>${esc(emp.bank)}</strong><br>
+                   <span style="color:var(--text-secondary);font-size:12px;">STK: ${esc(emp.account)}</span>
+                 </div>
+               </div>`
+            : `<strong>${esc(emp.bank)}</strong><br><span style="color:var(--text-secondary);font-size:12px;">STK: ${esc(emp.account)}</span><br><span style="font-size:11px; color:var(--tech-orange);">Chưa tải ảnh QR</span>`;
 
           return `
             <tr>
-              <td><strong>${emp.name}</strong><br><span style="color:var(--text-secondary);font-size:11px;">Mã: ${emp.id}</span></td>
-              <td><strong>${emp.bank}</strong><br><span style="color:var(--text-secondary);font-size:12px;">STK: ${emp.account}</span></td>
-              <td>${formatVND(emp.rate)}/h<br><span style="color:var(--tech-blue);font-weight:600;">Đã làm: ${totalHours.toFixed(2)} giờ (${empAtt.length} ca)</span></td>
-              <td><strong>${formatVND(baseSalary)}</strong></td>
+              <td><strong>${esc(emp.name)}</strong><br><span style="color:var(--text-secondary);font-size:11px;">Mã: ${esc(emp.id)}</span></td>
+              <td>${qrCellHtml}</td>
+              <td>${formatVND(emp.rate)}/h<br><span style="color:var(--tech-blue);font-weight:600;">${calc.totalHours.toFixed(2)} giờ (${calc.count} ca)</span></td>
+              <td><strong>${formatVND(calc.baseSalary)}</strong></td>
               <td>
-                <span class="badge badge-reward">+${formatVND(totalReward)}</span>
-                <span class="badge badge-penalty">-${formatVND(totalPenalty)}</span>
+                <span class="badge badge-reward">+${formatVND(calc.totalReward)}</span>
+                <span class="badge badge-penalty">-${formatVND(calc.totalPenalty)}</span>
               </td>
-              <td><strong style="color:var(--tech-blue-dark); font-size:15px;">${formatVND(netIncome)}</strong></td>
+              <td><strong style="color:var(--tech-blue-dark); font-size:15px;">${formatVND(calc.netIncome)}</strong></td>
+              <td>${paidBadge}</td>
               <td>
                 <div class="action-group">
-                  <button class="btn btn-warning btn-sm" onclick="openEditEmployeeModal('${emp.id}')">✎ Chỉnh sửa</button>
-                  <button class="btn btn-danger btn-sm" onclick="deleteEmployee('${emp.id}')">✕ Xóa</button>
+                  <button class="btn btn-purple btn-sm" onclick="openQRPayModal('${esc(emp.id)}')">💳 Thanh toán QR</button>
+                  <button class="btn btn-secondary btn-sm" onclick="triggerRowQRUpload('${esc(emp.id)}')">📷 Tải QR</button>
+                  <button class="btn btn-warning btn-sm" onclick="openEditEmployeeModal('${esc(emp.id)}')">✎ Sửa</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteEmployee('${esc(emp.id)}')">✕</button>
                 </div>
               </td>
             </tr>
           `;
         }).join('');
 
+        // KPI tổng hệ thống
         document.getElementById('kpi-label-1').textContent = 'Tổng Nhân sự Hệ thống';
         document.getElementById('kpi-staff-count').textContent = `${state.employees.length} Nhân viên`;
-        document.getElementById('kpi-label-2').textContent = 'Tổng Giờ công Hệ thống';
+        document.getElementById('kpi-label-2').textContent = `Giờ công Kỳ (${payrollMonth})`;
         document.getElementById('kpi-total-hours').textContent = `${systemTotalHours.toFixed(2)} Giờ`;
-        document.getElementById('kpi-label-3').textContent = 'Quỹ Lương & Thưởng Tạm tính';
+        document.getElementById('kpi-label-3').textContent = `Quỹ Lương Kỳ (${payrollMonth})`;
         document.getElementById('kpi-total-payroll').textContent = formatVND(systemTotalPayroll);
         document.getElementById('kpi-label-4').textContent = 'Tổng Lượt Chấm công';
         document.getElementById('kpi-total-records').textContent = `${state.attendance.length} Lượt`;
 
+        // 4. Render Doanh thu Tháng & Biểu đồ Ngày (Admin)
+        renderRevenueModule();
+
+        // 5. Render Kho Đồ Nhập về & Tiêu thụ Đợt gói (Admin)
+        renderInventoryModule();
+
+        // 6. Bảng Tài khoản (Admin)
         const accBody = document.getElementById('accounts-table-body');
         accBody.innerHTML = state.users.map(u => {
           const isRoot = u.username === 'admin1107';
@@ -2290,19 +3613,19 @@
             ? `<span style="font-size:12px; color:var(--text-secondary); font-weight:600;">Admin Gốc (Mặc định)</span>`
             : `
               <div class="action-group">
-                <button class="btn ${u.role === 'admin' ? 'btn-warning' : 'btn-success'} btn-sm" onclick="toggleAccountRole('${u.username}')">
+                <button class="btn ${u.role === 'admin' ? 'btn-warning' : 'btn-success'} btn-sm" onclick="toggleAccountRole('${esc(u.username)}')">
                   ${u.role === 'admin' ? '⬇ Hạ về Nhân viên' : '⬆ Cấp quyền Admin'}
                 </button>
-                <button class="btn btn-danger btn-sm" onclick="deleteUserAccount('${u.username}')">✕ Xóa TK</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteUserAccount('${esc(u.username)}')">✕ Xóa TK</button>
               </div>
             `;
 
           return `
             <tr>
-              <td><strong>${u.username}</strong></td>
-              <td><code>${u.password}</code></td>
-              <td><strong>${u.fullName}</strong></td>
-              <td>${u.empId || '<span style="color:var(--text-secondary);">Toàn hệ thống</span>'}</td>
+              <td><strong>${esc(u.username)}</strong></td>
+              <td><code>${esc(u.password)}</code></td>
+              <td><strong>${esc(u.fullName)}</strong></td>
+              <td>${u.empId ? esc(u.empId) : '<span style="color:var(--text-secondary);">Toàn hệ thống</span>'}</td>
               <td>${roleBadgeHtml}</td>
               <td>${actionButtons}</td>
             </tr>
@@ -2310,6 +3633,7 @@
         }).join('');
 
       } else {
+        // KPI cá nhân Nhân viên
         const myHours = visibleAttendance.reduce((s, a) => s + a.hours, 0);
         const myBasePay = visibleAttendance.reduce((s, a) => s + (a.hours * a.rate), 0);
         const myReward = visibleEvaluations.filter(e => e.type === 'reward').reduce((s, e) => s + e.amount, 0);
@@ -2327,10 +3651,146 @@
       }
     }
 
-    window.onload = async () => {
+    function renderRevenueModule() {
+      const monthVal = document.getElementById('rev-month-filter')?.value || getCurrentMonthStr();
+      const monthRows = state.revenues
+        .filter(r => r.date && r.date.startsWith(monthVal))
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+
+      const totalRev = monthRows.reduce((s, r) => s + (r.amount || 0), 0);
+      const totalExp = monthRows.reduce((s, r) => s + (r.expense || 0), 0);
+
+      // Tính quỹ lương cùng tháng để ước tính lợi nhuận
+      const monthPayroll = state.employees.reduce((sum, emp) => sum + calcEmployeeSalaryForMonth(emp.id, monthVal).netIncome, 0);
+
+      // Gom doanh thu theo từng ngày để tính trung bình & vẽ biểu đồ
+      const byDay = {};
+      monthRows.forEach(r => {
+        byDay[r.date] = (byDay[r.date] || 0) + (r.amount || 0);
+      });
+      const activeDays = Object.keys(byDay).length;
+      const avgPerDay = activeDays > 0 ? totalRev / activeDays : 0;
+      const netProfit = totalRev - totalExp - monthPayroll;
+
+      document.getElementById('kpi-month-revenue').textContent = formatVND(totalRev);
+      document.getElementById('rev-kpi-total').textContent = formatVND(totalRev);
+      document.getElementById('rev-kpi-days').textContent = `${monthRows.length} bản ghi (${activeDays} ngày)`;
+      document.getElementById('rev-kpi-expense').textContent = formatVND(totalExp);
+      document.getElementById('rev-kpi-avg').textContent = formatVND(avgPerDay);
+      document.getElementById('rev-kpi-profit').textContent = formatVND(netProfit);
+      document.getElementById('rev-kpi-profit').style.color = netProfit >= 0 ? 'var(--tech-mint)' : 'var(--tech-red)';
+      document.getElementById('rev-kpi-profit-sub').textContent = `Đã trừ chi phí ngày & lương tháng (${formatVND(monthPayroll)})`;
+
+      // Vẽ biểu đồ cột theo ngày
+      const chartEl = document.getElementById('revenue-daily-chart');
+      const sortedDates = Object.keys(byDay).sort();
+      if (sortedDates.length === 0) {
+        chartEl.innerHTML = `<div style="margin:auto; color:var(--text-secondary); font-size:13px;">Chưa có dữ liệu doanh thu trong tháng ${esc(monthVal)}. Hãy nhập doanh thu ngày đầu tiên ở biểu mẫu phía trên.</div>`;
+      } else {
+        const maxVal = Math.max(...sortedDates.map(d => byDay[d]), 1);
+        chartEl.innerHTML = sortedDates.map(d => {
+          const val = byDay[d];
+          const pct = Math.max(4, Math.round((val / maxVal) * 100));
+          const shortVal = val >= 1000000 ? (val / 1000000).toFixed(1) + 'M' : (val >= 1000 ? Math.round(val / 1000) + 'k' : val);
+          const dayNum = d.split('-')[2];
+          return `
+            <div class="chart-bar-col" title="Ngày ${formatDateVN(d)}: ${formatVND(val)}">
+              <div class="chart-bar-val">${shortVal}</div>
+              <div class="chart-bar" style="height:${pct}%;"></div>
+              <div class="chart-bar-label">${dayNum}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render bảng nhật ký doanh thu & tin tức
+      const revBody = document.getElementById('revenue-table-body');
+      revBody.innerHTML = monthRows.map(r => {
+        const netDay = (r.amount || 0) - (r.expense || 0);
+        return `
+          <tr>
+            <td><strong>${formatDateVN(r.date)}</strong></td>
+            <td><span class="badge badge-purple">${esc(r.category)}</span></td>
+            <td><strong style="color:var(--tech-mint);">${formatVND(r.amount)}</strong></td>
+            <td style="color:var(--tech-red);">${formatVND(r.expense || 0)}</td>
+            <td><strong>${formatVND(netDay)}</strong></td>
+            <td>${esc(r.news)}</td>
+            <td>
+              <div class="action-group">
+                <button class="btn btn-warning btn-sm" onclick="openEditRevenueModal('${esc(r.id)}')">✎ Sửa</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteRevenue('${esc(r.id)}')">✕ Xóa</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="7" style="text-align:center; color:var(--text-secondary); padding:20px;">Chưa có bản ghi doanh thu nào trong tháng ${esc(monthVal)}.</td></tr>`;
+    }
+
+    function renderInventoryModule() {
+      const summary = buildInventorySummary();
+
+      // Cập nhật datalist gợi ý tên vật tư
+      const itemList = document.getElementById('inventory-item-list');
+      if (itemList) {
+        itemList.innerHTML = summary.map(s => `<option value="${esc(s.name)}">`).join('');
+      }
+
+      const sumBody = document.getElementById('inventory-summary-body');
+      sumBody.innerHTML = summary.map(s => {
+        let statusBadge = `<span class="badge badge-reward">Đủ hàng</span>`;
+        if (s.remaining <= 0) statusBadge = `<span class="badge badge-penalty">Hết hàng / Âm kho</span>`;
+        else if (s.imported > 0 && (s.remaining / s.imported) <= 0.15) statusBadge = `<span class="badge badge-pending">⚠ Sắp hết hàng</span>`;
+
+        return `
+          <tr>
+            <td><strong>${esc(s.name)}</strong></td>
+            <td>${esc(s.unit)}</td>
+            <td style="color:var(--tech-mint); font-weight:700;">+${s.imported}</td>
+            <td style="color:var(--tech-orange); font-weight:700;">-${s.consumed}</td>
+            <td><strong style="font-size:15px; color:${s.remaining <= 0 ? 'var(--tech-red)' : 'var(--tech-blue-dark)'};">${s.remaining} ${esc(s.unit)}</strong></td>
+            <td>${formatVND(s.totalCost)}</td>
+            <td>${statusBadge}</td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="7" style="text-align:center; color:var(--text-secondary); padding:20px;">Chưa có dữ liệu kho. Hãy thêm phiếu nhập đồ ở khung trên.</td></tr>`;
+
+      const impBody = document.getElementById('inventory-import-body');
+      impBody.innerHTML = state.inventoryImports.map(i => `
+        <tr>
+          <td><strong>${formatDateVN(i.date)}</strong><br><span style="font-size:11px; color:var(--text-secondary);">${esc(i.batch)}</span></td>
+          <td><strong>${esc(i.itemName)}</strong></td>
+          <td style="color:var(--tech-mint); font-weight:700;">+${i.qty} ${esc(i.unit)}</td>
+          <td>${formatVND(i.totalCost)}</td>
+          <td>${esc(i.note)}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="deleteInventoryImport('${esc(i.id)}')">✕</button></td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--text-secondary); padding:16px;">Chưa có lịch sử nhập hàng.</td></tr>`;
+
+      const conBody = document.getElementById('inventory-consumption-body');
+      conBody.innerHTML = state.packingConsumptions.map(c => `
+        <tr>
+          <td><strong>${formatDateVN(c.date)}</strong><br><span style="font-size:11px; color:var(--text-secondary);">${esc(c.batch)}</span></td>
+          <td><strong>${esc(c.itemName)}</strong></td>
+          <td style="color:var(--tech-orange); font-weight:700;">-${c.qty}</td>
+          <td>${c.packsCount > 0 ? `<strong>${c.packsCount}</strong> gói` : '-'}</td>
+          <td>${esc(c.note)}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="deletePackingConsumption('${esc(c.id)}')">✕</button></td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--text-secondary); padding:16px;">Chưa có lịch sử tiêu thụ đợt gói.</td></tr>`;
+    }
+
+    function initStaticLists() {
+      const bankList = document.getElementById('vn-bank-list');
+      if (bankList) {
+        bankList.innerHTML = VIETNAM_BANKS.map(b => `<option value="${esc(b.name)}">`).join('');
+      }
+    }
+
+    window.onload = () => {
+      initStaticLists();
       openAnnouncementModal();
 
-      await pullFromCloud(false);
+      // Khởi động giao diện TỨC THÌ từ dữ liệu cục bộ (0ms chờ mạng)
       try {
         const savedSession = sessionStorage.getItem(SESSION_KEY);
         if (savedSession) {
@@ -2339,11 +3799,21 @@
       } catch (e) {}
       applyRolePermissions();
 
+      // Kéo đồng bộ nền ngay sau khi giao diện đã hiển thị xong
+      pullFromCloud(false);
+
+      // Đồng bộ tự động nền mỗi 12 giây và ngay khi người dùng quay lại tab
       setInterval(() => {
-        if (currentUser && getActiveCloudUrl()) {
+        if (currentUser && getActiveCloudUrl() && !document.hidden) {
           pullFromCloud(false);
         }
-      }, 25000);
+      }, 12000);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && currentUser && getActiveCloudUrl()) {
+          pullFromCloud(false);
+        }
+      });
     };
   </script>
 </body>
